@@ -1,0 +1,16 @@
+.env*
+!.env.example
+.venv/
+*.pyc
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+node_modules/
+dist/
+.vercel/
+test-results/
+playwright-report/
+*.log
+fs-assessment-spotter.pdf
+RouteCast_Codex_Prompt.md
+.local/
