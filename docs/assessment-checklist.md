@@ -14,8 +14,8 @@
 | 49 frames, 4 layers, controls, no slider fetch | Forecast.tsx, Map.tsx, app.spec.ts, model.test.ts | Local pass |
 | Light/dark, reduced motion and responsive controls | styles.css, app.spec.ts, form.spec.ts, screenshots | Chrome pass, no full WCAG audit |
 | Synthetic isolation, edited state, error handling | example.py, main.tsx, app.spec.ts, form.spec.ts | Local pass |
-| Serverless response cap, timeout and cold cache | context.py, weather.py, backend/vercel.json | Configured, requires production check |
-| Source, CI and deployment | [GitHub](https://github.com/GorozhankinMax/RouteCast), .github/workflows/check.yml, vercel.json per project | GitHub published, production pending |
+| Serverless response cap, timeout and cold cache | context.py, weather.py, backend/vercel.json | Cold-cache unit test and production browser pass |
+| Source, CI and deployment | [GitHub](https://github.com/GorozhankinMax/RouteCast), .github/workflows/check.yml, vercel.json per project | [Production verified](https://routecast-web-rho.vercel.app) |
 | Documentation and walkthrough | README, ARCHITECTURE, CODE_MAP, AGENTS, docs/loom-script.md | Candidate records Loom |
 
 ## Recorded checks
@@ -27,3 +27,9 @@ Local checks on 2026-12-28 used Python 3.12, Node 24 and Chrome on Windows. Pyte
 - OpenFreeMap Positron and Dark style documents loaded with 55 and 47 layers respectively. Map screenshots in README use demo data. The 49-position keyboard sweep took 1.21–1.93 s on the local runner, including Playwright assertions. No API requests occurred during playback and slider interaction. The map retained one canvas. This does not measure rendered FPS or rule out long-session memory growth.
 - Production build succeeds. Vite warns about the dynamically loaded MapLibre chunk (about 1.04 MB minified, 276 kB compressed).
 - [TomTom pricing](https://docs.tomtom.com/pricing) listed 20,000 free monthly requests each for routing, geocoding and reverse geocoding at review. Check account-specific limits. [Open-Meteo terms](https://open-meteo.com/en/terms) require non-commercial use and fewer than 600 calls/minute, 5,000/hour and 10,000/day. Budget for coordinates, not only HTTP batches. No commercial launch or paid plan was authorized.
+
+## Production verification
+
+The [web app](https://routecast-web-rho.vercel.app) and [Django health endpoint](https://routecast-api-two.vercel.app/api/health/) responded with HTTP 200 on 2026-12-28. Both Vercel projects deployed the same [tested revision](https://github.com/GorozhankinMax/RouteCast/commit/c53f24fa8810bdef763b3577435b1d5e640e4f39). [GitHub Actions](https://github.com/GorozhankinMax/RouteCast/actions/runs/52282957079) passed.
+
+A fresh Chrome session submitted the Chicago to Detroit example as a live trip using both address lookups. The analysis returned three distinct truck routes and 42 checkpoints in total. The first route was recommended in this run. The separate corridor request returned 164 cells with complete coverage for all 49 timestamps. The decoded response bodies were 654,500 and 223,997 bytes respectively. Switching to Wind at +48 h issued no extra API requests. No uncaught browser exceptions occurred.

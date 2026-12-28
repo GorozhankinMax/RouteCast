@@ -2,7 +2,7 @@
 
 Compare US truck routes by the weather expected **when the truck reaches each checkpoint**. The map also shows a separate hourly forecast across the corridor. This is a planning exercise for a personal portfolio. Always verify restrictions, closures and driving conditions independently.
 
-[Source](https://github.com/GorozhankinMax/RouteCast) · [Architecture and API](ARCHITECTURE.md) · [Code map](CODE_MAP.md) · [Verification](docs/assessment-checklist.md) · [Walkthrough outline](docs/loom-script.md)
+[Open RouteCast](https://routecast-web-rho.vercel.app) · [API health](https://routecast-api-two.vercel.app/api/health/) · [Source](https://github.com/GorozhankinMax/RouteCast) · [Architecture and API](ARCHITECTURE.md) · [Code map](CODE_MAP.md) · [Verification](docs/assessment-checklist.md) · [Walkthrough outline](docs/loom-script.md)
 
 ![RouteCast showing three illustrative Chicago–Detroit routes and a corridor forecast](docs/trip-1440.png)
 
