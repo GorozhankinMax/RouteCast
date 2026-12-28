@@ -105,11 +105,10 @@ def test_geometry(length, count):
 
 
 def test_sections_traffic():
-    import flexpolyline
 
     def timed(seconds):
         a = {
-            "polyline": flexpolyline.encode([(40, -90), (41, -90), (41, -89)]),
+            "points": [(-90, 40), (-90, 41), (-89, 41)],
             "summary": {"length": 50 * MILE, "duration": seconds + 100},
             "spans": [
                 {"offset": 0, "length": 25 * MILE, "duration": seconds},
@@ -117,7 +116,7 @@ def test_sections_traffic():
             ],
         }
         b = {
-            "polyline": flexpolyline.encode([(41, -89), (41, -88)]),
+            "points": [(-89, 41), (-88, 41)],
             "summary": {"length": 5 * MILE, "duration": 600},
         }
         route = build({"sections": [a, b]}, 25, hour)
@@ -161,15 +160,28 @@ def test_order():
 
 
 @pytest.mark.parametrize("n", [1, 2, 3])
-def test_here(n, monkeypatch):
-    items = list(example())[:n]
+def test_tomtom(n, monkeypatch):
+    items = [
+        {
+            "legs": [
+                {
+                    "points": [
+                        {"longitude": x, "latitude": y}
+                        for x, y in raw["sections"][0]["points"]
+                    ]
+                }
+            ],
+            "summary": {"lengthInMeters": 400000, "travelTimeInSeconds": 14000},
+        }
+        for raw in list(example())[:n]
+    ]
     calls = []
 
     def fake(url, params):
         calls.append(params)
         return {"routes": items + items}
 
-    monkeypatch.setattr("routing.providers.here", fake)
+    monkeypatch.setattr("routing.providers.tomtom", fake)
     assert (
         len(
             routes(
@@ -184,7 +196,7 @@ def test_here(n, monkeypatch):
         == n
     )
     assert len(calls) == (2 if n < 3 else 1)
-    assert calls[0]["transportMode"] == "truck"
+    assert calls[0]["travelMode"] == "truck"
 
 
 def test_retry(monkeypatch):

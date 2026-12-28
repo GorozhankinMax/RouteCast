@@ -2,8 +2,8 @@ from bisect import bisect_right
 from datetime import timedelta
 from itertools import accumulate, pairwise
 
-import flexpolyline
 from pyproj import Geod
+from tzfpy import get_tz
 
 from .errors import Problem
 
@@ -17,7 +17,7 @@ def distances(points):
 
 
 def section(section):
-    points = [(lon, lat) for lat, lon, *_ in flexpolyline.decode(section["polyline"])]
+    points = section["points"]
     summary = section["summary"]
     length, duration = summary["length"], summary["duration"]
     if len(points) < 2 or length <= 0 or duration < 0:
@@ -131,20 +131,18 @@ def build(raw, interval, start):
             {
                 "id": idx,
                 "coordinates": p,
+                "timezone": get_tz(*p) or None,
                 "distance_miles": m,
                 "eta_utc": start + timedelta(seconds=t),
             }
         )
 
     def total(key):
-        if all(s["summary"].get(key) != None for s in sections):
+        if all(s["summary"].get(key) is not None for s in sections):
             return sum(s["summary"][key] for s in sections)
 
     base = total("baseDuration")
-    labels = [
-        s.get("name", {}).get("value") or s.get("routeNumber", {}).get("value")
-        for s in raw.get("routeLabels", [])
-    ]
+    labels = raw.get("labels", [])
     return {
         "labels": list(filter(None, labels)),
         "geometry": {"type": "LineString", "coordinates": [p for _, _, p in rows]},

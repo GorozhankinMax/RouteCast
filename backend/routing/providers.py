@@ -1,4 +1,5 @@
 import hashlib
+import itertools
 import os
 import time
 from threading import BoundedSemaphore
@@ -13,13 +14,13 @@ slots = BoundedSemaphore(4)
 client = httpx.Client(timeout=httpx.Timeout(9, connect=4))
 
 
-def fetch(url, params):
+def fetch(url, params, headers=None):
     for attempt in range(2):
         if not slots.acquire(timeout=3):
             raise Problem("Provider busy. Retry shortly.", 503)
         wait = 0.35
         try:
-            response = client.get(url, params=params)
+            response = client.get(url, params=params, headers=headers)
             if response.status_code == 200:
                 return response.json()
             if response.status_code == 429:
@@ -47,43 +48,120 @@ def fetch(url, params):
     raise Problem("Provider unavailable. Retry shortly.", 503)
 
 
-def here(url, params, ttl=180):
-    key = os.getenv("HERE_API_KEY")
+def tomtom(path, params):
+    key = os.getenv("TOMTOM_API_KEY")
     if not key:
         raise Problem(
-            "Live routing requires a HERE key on the server. Try the example.",
+            "Live routing requires a TomTom key on the server. Try the example.",
             503,
             "configuration",
         )
-    token = "here:" + hashlib.sha256((url + str(params)).encode()).hexdigest()
+    token = "tomtom:" + hashlib.sha256((path + str(params)).encode()).hexdigest()
     result = cache.get(token)
     if result is None:
-        result = fetch(url, dict(params, apiKey=key))
-        cache.set(token, result, ttl)
+        headers = {}
+        if path.startswith("/maps/"):
+            headers = {
+                "TomTom-Api-Version": "2",
+                "TomTom-Api-Key": key,
+                "Attributes": "results",
+                "Accept-Language": "en-US",
+            }
+        else:
+            params = {**params, "key": key}
+        result = fetch("https://api.tomtom.com" + path, params, headers)
+        cache.set(token, result, 180)
     return result
 
 
 def search(q=None, lat=None, lon=None):
-    name = "geocode" if q else "revgeocode"
+    from tzfpy import get_tz
+
+    path = "geocode" if q else "reverseGeocode"
     params = (
-        {"q": q, "in": "countryCode:USA", "limit": 5}
+        {"query": q, "countryCodesIso2": "US", "maxResults": 5}
         if q
-        else {"at": f"{lat},{lon}", "limit": 1}
+        else {"position": f"{lon},{lat}"}
     )
-    data = here(
-        f"https://{name}.search.hereapi.com/v1/{name}",
-        dict(params, show="tz", lang="en-US"),
-    )
-    return [
-        {
-            "label": i["address"]["label"],
-            "lat": i["position"]["lat"] if q else lat,
-            "lon": i["position"]["lng"] if q else lon,
-            "timezone": i.get("timeZone", {}).get("name"),
-        }
-        for i in data["items"]
-        if i.get("address", {}).get("countryCode") == "USA" and "position" in i
-    ]
+    result = tomtom("/maps/orbis/places/" + path, params)
+    places = []
+    for item in result["results"]:
+        if item.get("address", {}).get("countryCodeIso2") != "US":
+            continue
+        x, y = item["position"]["coordinates"][:2] if q else (lon, lat)
+        places.append(
+            {
+                "label": item["title"],
+                "lat": y,
+                "lon": x,
+                "timezone": get_tz(x, y) or None,
+            }
+        )
+    return places
+
+
+def normalize(route):
+    # TomTom progress uses cumulative, route-wide offsets. Requests have no vias.
+    sections = []
+    for leg in route["legs"]:
+        points = [(p["longitude"], p["latitude"]) for p in leg["points"]]
+        summary = route["summary"] if len(route["legs"]) == 1 else leg["summary"]
+        spans = []
+        progress = (
+            route.get("progress", leg.get("progress", []))
+            if len(route["legs"]) == 1
+            else []
+        )
+        if (
+            progress
+            and progress[-1]["pointIndex"] == len(points) - 1
+            and all(
+                "distanceInMeters" in p and "travelTimeInSeconds" in p for p in progress
+            )
+        ):
+            for a, b in itertools.pairwise(progress):
+                spans.append(
+                    {
+                        "offset": a["pointIndex"],
+                        "length": b["distanceInMeters"] - a["distanceInMeters"],
+                        "duration": b["travelTimeInSeconds"] - a["travelTimeInSeconds"],
+                    }
+                )
+        sections.append(
+            {
+                "points": points,
+                "spans": spans,
+                "summary": {
+                    "length": summary["lengthInMeters"],
+                    "duration": summary["travelTimeInSeconds"],
+                    "baseDuration": summary.get("noTrafficTravelTimeInSeconds"),
+                    "typicalDuration": summary.get(
+                        "historicTrafficTravelTimeInSeconds"
+                    ),
+                },
+            }
+        )
+    names = []
+    warnings = []
+    for s in route.get("sections", []):
+        if s["sectionType"] == "IMPORTANT_ROAD_STRETCH":
+            names.extend(
+                v.get("text") if isinstance(v, dict) else v
+                for v in (s.get("roadNumbers") or [s.get("streetName")])
+            )
+        if (
+            s.get("simpleCategory") == "ROAD_CLOSURE"
+            or s.get("travelMode") in ("other", "OTHER")
+            or s["sectionType"] == "LOW_EMISSION_ZONE"
+        ):
+            warnings.append({"code": s.get("simpleCategory", s["sectionType"])})
+    if route.get("warnings") or route.get("summary", {}).get("significantRoadClosure"):
+        warnings.append({"code": "Check truck restrictions"})
+    return {
+        "sections": sections,
+        "labels": list(dict.fromkeys(names)),
+        "notices": warnings,
+    }
 
 
 def routes(trip, fixture=None):
@@ -94,22 +172,26 @@ def routes(trip, fixture=None):
         return f"{p['lat']},{p['lon']}"
 
     found = {}
-    for mode in ("fast", "short"):
+    for mode in ("fastest", "shortest"):
         try:
             items = (
                 fixture
-                or here(
-                    "https://router.hereapi.com/v8/routes",
+                or tomtom(
+                    f"/routing/1/calculateRoute/{point('origin')}:{point('destination')}/json",
                     {
-                        "origin": point("origin"),
-                        "destination": point("destination"),
-                        "transportMode": "truck",
-                        "routingMode": mode,
-                        "alternatives": 2,
-                        "departureTime": start.isoformat(),
-                        "return": "polyline,summary,routeLabels,actions,typicalDuration",
-                        "spans": "length,duration,maxSpeed",
-                        "lang": "en-US",
+                        "travelMode": "truck",
+                        "routeType": mode,
+                        "maxAlternatives": 2,
+                        "traffic": "true",
+                        "departAt": start.isoformat(timespec="seconds"),
+                        "computeTravelTimeFor": "all",
+                        "routeRepresentation": "polyline",
+                        "extendedRouteRepresentation": ["distance", "travelTime"],
+                        "sectionType": [
+                            "importantRoadStretch",
+                            "traffic",
+                            "travelMode",
+                        ],
                     },
                 )["routes"]
             )
@@ -119,7 +201,11 @@ def routes(trip, fixture=None):
             break
         for item in items:
             try:
-                route = build(item, trip["checkpoint_interval_miles"], start)
+                route = build(
+                    item if fixture else normalize(item),
+                    trip["checkpoint_interval_miles"],
+                    start,
+                )
             except (ValueError, TypeError, IndexError, KeyError):
                 continue
             key = tuple(route["geometry"]["coordinates"])

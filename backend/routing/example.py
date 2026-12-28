@@ -1,7 +1,5 @@
 from math import exp, sin
 
-import flexpolyline
-
 from .geometry import distances
 
 ORIGIN = {
@@ -79,10 +77,10 @@ def example():
     for label, minutes, middle in paths:
         points = common + middle + [(-83.0458, 42.3314)]
         yield {
-            "routeLabels": [{"name": {"value": label}}],
+            "labels": [label],
             "sections": [
                 {
-                    "polyline": flexpolyline.encode([(y, x) for x, y in points]),
+                    "points": points,
                     "summary": {
                         "duration": minutes * 60,
                         "baseDuration": (minutes - 18) * 60,

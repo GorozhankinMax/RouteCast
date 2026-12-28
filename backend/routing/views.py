@@ -70,7 +70,7 @@ class Analyze(APIView):
                 "warnings": warnings,
                 "forecast_fetched_at": fetched,
                 "provider_metadata": {
-                    "source": "Synthetic" if demo else "HERE / Open-Meteo"
+                    "source": "Synthetic" if demo else "TomTom / Open-Meteo"
                 },
             }
         )
