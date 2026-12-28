@@ -107,7 +107,10 @@ function Location({
           }
           autoComplete="off"
           disabled={locked}
-          onChange={(e) => change({ text: e.target.value })}
+          onChange={(e) => {
+            setFocus(true);
+            change({ text: e.target.value });
+          }}
           onFocus={() => setFocus(true)}
           onBlur={(e) => {
             if (!e.relatedTarget?.closest(".choices")) setFocus(false);

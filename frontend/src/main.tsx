@@ -2,7 +2,8 @@ import { createRoot } from "react-dom/client";
 import { useEffect, useRef, useState } from "react";
 import { Moon, Sun, PencilLine, ChevronUp, ChevronDown, X } from "lucide-react";
 import "@fontsource-variable/geist";
-import TripMap from "./Map";
+import { lazy, Suspense } from "react";
+const TripMap = lazy(() => import("./Map"));
 import { empty, filled, Planner } from "./Planner";
 import { Results, Details } from "./Results";
 import Forecast from "./Forecast";
@@ -39,6 +40,7 @@ function App() {
     [dirty, setDirty] = useState(false);
   const request = useRef<AbortController | null>(null),
     weather = useRef<AbortController | null>(null);
+  const swiped = useRef(false);
   const startY = useRef(0),
     scroll = useRef<HTMLDivElement>(null);
   const input = analysis?.applied_input;
@@ -157,26 +159,35 @@ function App() {
   }
   return (
     <main className={dark ? "dark" : ""}>
-      <TripMap
-        {...{
-          analysis,
-          id: chosen,
-          grid,
-          layer,
-          hour,
-          dark,
-          points,
-          picking,
-          opacity: visible ? opacity : 0,
-          onPick: pick,
-          onSelect: select,
-          onPoint: inspect,
-          onControls: () => {
-            setShow(!show);
-            setPoint(undefined);
-          },
-        }}
-      />
+      <Suspense
+        fallback={
+          <div role="status" className="mapError surface">
+            Loading map…
+          </div>
+        }
+      >
+        <TripMap
+          {...{
+            analysis,
+            id: chosen,
+            grid,
+            layer,
+            hour,
+            dark,
+            points,
+            picking,
+            opacity: visible ? opacity : 0,
+            onPick: pick,
+            onSelect: select,
+            onPoint: inspect,
+            onControls: () => {
+              if (mobile()) setOpen(false);
+              setShow(!show);
+              setPoint(undefined);
+            },
+          }}
+        />
+      </Suspense>
       {analysis && grid && !picking && (
         <Forecast
           {...{
@@ -200,8 +211,17 @@ function App() {
       {analysis && !grid && !picking && (
         <div role="status" className="surface gridstatus">
           {gridError ? (
-            <button onClick={() => loadGrid(analysis)}>
-              {gridError} Retry
+            <button
+              onClick={() => {
+                if (gridError.includes("expired")) {
+                  setEditing(true);
+                  setOpen(true);
+                  scroll.current?.scrollTo(0, 0);
+                } else void loadGrid(analysis);
+              }}
+            >
+              {gridError}{" "}
+              {gridError.includes("expired") ? "Edit trip" : "Retry"}
             </button>
           ) : (
             "Loading corridor forecast…"
@@ -217,18 +237,25 @@ function App() {
       >
         <header
           onPointerDown={(e) => {
+            swiped.current = false;
             startY.current = e.clientY;
+            if (e.pointerType === "touch")
+              (e.target as Element).setPointerCapture(e.pointerId);
           }}
           onPointerUp={(e) => {
-            if (mobile() && Math.abs(e.clientY - startY.current) > 35)
+            if (mobile() && Math.abs(e.clientY - startY.current) > 35) {
+              swiped.current = true;
               setOpen(e.clientY < startY.current);
+            }
           }}
         >
           <button
             className="brand"
             aria-label="Toggle trip panel"
             aria-expanded={open}
-            onClick={() => setOpen(!open)}
+            onClick={(e) => {
+              if (!swiped.current || !e.detail) setOpen(!open);
+            }}
           >
             <img src="/mark.svg" alt="" />
             routecast<span>.</span>
@@ -244,6 +271,7 @@ function App() {
             {dark ? <Sun /> : <Moon />}
           </button>
         </header>
+        {busy && <div className="loading" aria-label="Analyzing routes" />}
         {draft.demo && (
           <div className="demo">
             Demo data · Not a live forecast
@@ -317,7 +345,7 @@ function App() {
         />
       )}
       <footer>
-        {analysis?.mode === "live" && (
+        {!draft.demo && (
           <>
             <a href="https://www.tomtom.com/">© TomTom</a> ·{" "}
             <a href="https://open-meteo.com/">Weather by Open-Meteo</a> ·{" "}

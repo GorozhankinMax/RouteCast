@@ -16,7 +16,7 @@ jobs:
           node-version: "24"
       - run: |
           python -m venv .venv
-          .venv/bin/python -m pip install -r backend/requirements.txt
+          .venv/bin/python -m pip install -r backend/requirements-dev.txt
           .venv/bin/python backend/manage.py check
           cd backend
           ../.venv/bin/python -m pytest -q

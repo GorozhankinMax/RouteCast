@@ -16,6 +16,8 @@ class Strict(s.Serializer):
 
 class Number(s.FloatField):
     def to_internal_value(self, data):
+        if isinstance(data, bool):
+            raise s.ValidationError("Enter a number.")
         x = super().to_internal_value(data)
         if not isfinite(x):
             raise s.ValidationError("Enter a finite number.")
@@ -45,7 +47,7 @@ class Query(Strict):
 
 
 class Context(Strict):
-    analysis_id = s.RegexField(r"^[a-f0-9]{32}$")
+    analysis_id = s.CharField(max_length=240000)
 
 
 class Trip(Strict):

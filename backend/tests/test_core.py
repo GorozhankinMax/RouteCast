@@ -231,6 +231,7 @@ def test_contract(client):
     result = post(client, trip).json()
     assert len(result["routes"]) == 3 and result["recommended_route_id"]
     assert result["routes"][0]["risk_miles"]["no_travel"] > 0
+    cache.clear()
     response = post(
         client, {"analysis_id": result["analysis_id"]}, "weather/corridor"
     ).json()

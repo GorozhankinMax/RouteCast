@@ -19,7 +19,16 @@ MIDDLEWARE = [
 ]
 ROOT_URLCONF = "routing.views"
 INSTALLED_APPS = ["rest_framework", "corsheaders"]
-DATA_UPLOAD_MAX_MEMORY_SIZE = 8192
+DATA_UPLOAD_MAX_MEMORY_SIZE = 250000
+WSGI_APPLICATION = "wsgi.application"
+if os.getenv("VERCEL"):
+    ALLOWED_HOSTS.extend(
+        filter(
+            None, [os.getenv("VERCEL_URL"), os.getenv("VERCEL_PROJECT_PRODUCTION_URL")]
+        )
+    )
+    if os.getenv("VERCEL_ENV") == "production" and not os.getenv("DJANGO_SECRET_KEY"):
+        raise RuntimeError("Missing server signing configuration")
 USE_TZ = True
 TIME_ZONE = "UTC"
 REST_FRAMEWORK = {

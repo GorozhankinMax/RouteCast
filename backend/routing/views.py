@@ -1,4 +1,4 @@
-import secrets
+import hashlib
 from datetime import timedelta
 
 from django.core.cache import cache
@@ -8,6 +8,7 @@ from rest_framework.views import APIView
 
 from . import providers
 from . import serializers as schema
+from .context import bounded, issue, restore
 from .corridor import corridor
 from .errors import Problem
 from .example import example
@@ -29,7 +30,16 @@ class Geo(APIView):
         return Response(providers.search(**validate(self.kind, request.query_params)))
 
 
-class Analyze(APIView):
+class LimitedPost(APIView):
+    limit = 8192
+
+    def initial(self, request, *args, **kwargs):
+        if int(request.META.get("CONTENT_LENGTH") or 0) > self.limit:
+            raise Problem("Request too large.", 413, "size")
+        super().initial(request, *args, **kwargs)
+
+
+class Analyze(LimitedPost):
     throttle_scope = "trip"
 
     def post(self, request):
@@ -52,13 +62,8 @@ class Analyze(APIView):
             )
         if any(r["warnings"] for r in routes):
             warnings.append("Routes with provider warnings are excluded.")
-        token = secrets.token_hex(16)
-        cache.set(
-            "trip:" + token,
-            ([r["geometry"]["coordinates"] for r in routes], trip, end),
-            600,
-        )
-        return Response(
+        token = issue(routes, trip, end)
+        return bounded(
             {
                 "analysis_id": token,
                 "mode": trip["mode"],
@@ -76,15 +81,14 @@ class Analyze(APIView):
         )
 
 
-class Grid(APIView):
+class Grid(LimitedPost):
+    limit = 250000
     throttle_scope = "grid"
 
     def post(self, request):
         token = validate(schema.Context, request.data)["analysis_id"]
-        context = cache.get("trip:" + token)
-        if context is None:
-            raise Problem("Analysis expired. Analyze routes again.", 410, "expired")
-        key = "grid:" + token
+        context = restore(token)
+        key = "grid:" + hashlib.sha256(token.encode()).hexdigest()
         result = cache.get(key)
         if result is None:
             result = corridor(*context)
@@ -92,7 +96,7 @@ class Grid(APIView):
                 raise Problem("Corridor weather unavailable. Retry later.", 503)
             if result["coverage"] == 1:
                 cache.set(key, result, 600)
-        return Response(result)
+        return bounded(result)
 
 
 class Health(APIView):

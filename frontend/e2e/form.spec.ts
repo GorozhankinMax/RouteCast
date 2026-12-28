@@ -29,7 +29,7 @@ test("manual submit, geocoding, reverse pick and live error isolation", async ({
     expect(body.mode).toBe("live");
     expect(body.origin.label).toBe("Chicago, IL");
     expect(body.checkpoint_interval_miles).toBe(10);
-    await r.fulfill({ status:422,json: { message: "No truck route." } });
+    await r.fulfill({ status: 422, json: { message: "No truck route." } });
   });
   await page.goto("/");
   const origin = page.getByLabel("Origin", { exact: true });
@@ -53,4 +53,3 @@ test("manual submit, geocoding, reverse pick and live error isolation", async ({
   expect(submissions).toBe(1);
   await expect(page.getByText(/Demo data/)).toHaveCount(0);
 });
-

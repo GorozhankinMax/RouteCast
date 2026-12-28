@@ -1,6 +1,29 @@
-# Acceptance plan
-1. Validate inputs and providers, decode truck geometry and time it.
-2. Verify ETA weather, risk boundaries and ranking in pytest.
-3. Build the map, comparison and independent 49-frame grid.
-4. Exercise both themes and small screens with Playwright.
-5. Verify production builds, deployment access and handoff.
+# Assessment traceability
+
+| Acceptance condition | Implementation and evidence | Status |
+| --- | --- | --- |
+| React, TypeScript, Vite and Django REST | frontend/src, backend/routing/views.py, production build and Django checks | Local pass |
+| US address search, reverse pick, swap, manual Analyze | Planner.tsx, providers.py, form.spec.ts, smoke.py | Local and provider pass |
+| Origin clock, DST, now, weight, interval validation | serializers.py, model.ts, model.test.ts, test_core.py | Pass |
+| Three truck options and fewer if necessary | providers.py, test_core.py, test_providers.py, live.spec.ts | Three live alternatives including primary |
+| Geometry, 10/25/50 mi, end remainder, traffic progression | geometry.py, test_core.py, test_providers.py | Pass |
+| Hourly ETA weather and missing values | weather.py, test_core.py, live.spec.ts | Pass |
+| Strict load cutoffs, maximum risk, miles and ordering | risk.py, test_core.py | Pass |
+| Map, synchronized comparison, accessible checkpoint details | Map.tsx, Results.tsx, app.spec.ts | Pass |
+| Clipped 50-mile corridor, separate forecast request | corridor.py, context.py, test_contract after cache.clear | Local pass |
+| 49 frames, 4 layers, controls, no slider fetch | Forecast.tsx, Map.tsx, app.spec.ts, model.test.ts | Local pass |
+| Light/dark, reduced motion and responsive controls | styles.css, app.spec.ts, form.spec.ts, screenshots | Chrome pass, no full WCAG audit |
+| Synthetic isolation, edited state, error handling | example.py, main.tsx, app.spec.ts, form.spec.ts | Local pass |
+| Serverless response cap, timeout and cold cache | context.py, weather.py, backend/vercel.json | Configured, requires production check |
+| Source, CI and deployment | [GitHub](https://github.com/GorozhankinMax/RouteCast), .github/workflows/check.yml, vercel.json per project | GitHub published, production pending |
+| Documentation and walkthrough | README, ARCHITECTURE, CODE_MAP, AGENTS, docs/loom-script.md | Candidate records Loom |
+
+## Recorded checks
+
+Local checks on 2026-12-28 used Python 3.12, Node 24 and Chrome on Windows. Pytest passed 64 cases and Vitest passed 8. Five Playwright UI cases passed, including 1440×900, 768×1024, 390×844 and 320×670. The opt-in provider test passed separately. Running it immediately after eight demo analyses once returned the intended per-minute throttle. The test commands in README run the two suites independently.
+
+- TomTom Orbis Geocode and Reverse Geocode returned HTTP 200 and local zones for Chicago and Detroit. Truck routing returned three routes in the first request with distinct road labels, cumulative progress, travel and no-traffic seconds. One sample measured about 285, 305 and 335 miles. The original implementation was switched to TomTom at the owner's request.
+- Two-location Open-Meteo probe returned hourly wind in km/h, rain and showers in mm and snowfall in cm. A later real browser run with a 40,000 lb load and 25-mile interval returned 13, 14 and 15 points, 100% coverage on three routes and 164 clipped cells with 49 complete timestamps. These are sample counts, not a future guarantee.
+- OpenFreeMap Positron and Dark style documents loaded with 55 and 47 layers respectively. Map screenshots in README use demo data. The 49-position keyboard sweep took 1.21–1.93 s on the local runner, including Playwright assertions. No API requests occurred during playback and slider interaction. The map retained one canvas. This does not measure rendered FPS or rule out long-session memory growth.
+- Production build succeeds. Vite warns about the dynamically loaded MapLibre chunk (about 1.04 MB minified, 276 kB compressed).
+- [TomTom pricing](https://docs.tomtom.com/pricing) listed 20,000 free monthly requests each for routing, geocoding and reverse geocoding at review. Check account-specific limits. [Open-Meteo terms](https://open-meteo.com/en/terms) require non-commercial use and fewer than 600 calls/minute, 5,000/hour and 10,000/day. Budget for coordinates, not only HTTP batches. No commercial launch or paid plan was authorized.

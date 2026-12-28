@@ -1,4 +1,4 @@
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, wait
 from datetime import UTC, datetime, timedelta
 from math import ceil, isfinite
 
@@ -108,7 +108,10 @@ def forecast(coords, start, end, demo):
         pool.submit(batch, missing[i : i + 40], params)
         for i in range(0, len(missing), 40)
     ]
-    for job in jobs:
+    done, pending = wait(jobs, timeout=24)
+    for job in pending:
+        job.cancel()
+    for job in done:
         for p, values in job.result().items():
             if values:
                 stored[key(p)] = (values, now)
