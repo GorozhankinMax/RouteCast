@@ -35,35 +35,78 @@ function blend(a: number, b: number, f: number) {
   );
 }
 
-// Soften the approach to a physical threshold. Never blend down a No Travel pixel.
+// Keep No Travel and missing data explicit. For known, traversable values,
+// interpolate pigment using distance to the physical boundaries.
 function hazardColor(w: number, r: number, s: number, rules: Grid["rules"]) {
   const level = risk(w, r, s, rules);
-  if (!Number.isFinite(level)) return rgb[0][5];
-  const base = rgb[0][level];
-  if (level === 4) return base;
-  let strength = 0,
-    next = base;
-  for (let k = 0; k < 3; k++) {
-    const v = k === 0 ? w : k === 1 ? r : s;
-    const steps = rules[k];
-    let lower = 0;
+  const colors = rgb[0];
+  if (!Number.isFinite(level)) return colors[5];
+  if (level === 4) return colors[4];
+
+  let severity = 0;
+  for (let factor = 0; factor < rules.length; factor++) {
+    const value = factor === 0 ? w : factor === 1 ? r : s;
+    const steps = rules[factor];
+    let score = 0;
     for (let i = 0; i < steps.length; i++) {
       const [boundary, , above] = steps[i];
-      if (v <= boundary && above > level) {
-        const f = clamp((2 * (v - lower)) / (boundary - lower) - 1);
-        if (f > strength) {
-          strength = f;
-          next = rgb[0][above];
-        }
+      const lower = steps[i - 1]?.[0] ?? 0;
+      const upper = steps[i + 1]?.[0] ?? boundary + (boundary - lower);
+      const width = Math.min(boundary - lower, upper - boundary) * 0.32;
+      const next = Math.min(above, 3);
+      if (value < boundary - width) break;
+      if (value < boundary + width) {
+        score = mix(
+          score,
+          next,
+          smoothstep((value - boundary + width) / (2 * width)),
+        );
         break;
       }
-      lower = boundary;
+      score = next;
     }
+    severity = Math.max(severity, score);
   }
-  return strength
-    ? blend(base, next, strength * strength * (3 - 2 * strength) * 0.68)
-    : base;
+  const band = Math.floor(severity);
+  return blend(colors[band], colors[Math.min(3, band + 1)], severity - band);
 }
+
+function smoothstep(fraction: number) {
+  return fraction * fraction * (3 - 2 * fraction);
+}
+
+// Two distance sweeps give the feather a rounded contour, including at creases.
+function distanceToEdge(
+  mask: Uint8ClampedArray,
+  width: number,
+  height: number,
+) {
+  const distance = new Float32Array(width * height);
+  for (let y = 1; y < height - 1; y++)
+    for (let x = 1; x < width - 1; x++) {
+      const p = y * width + x;
+      if (mask[p * 4 + 3] < 128) continue;
+      distance[p] = Math.min(
+        distance[p - 1] + 1,
+        distance[p - width] + 1,
+        distance[p - width - 1] + Math.SQRT2,
+        distance[p - width + 1] + Math.SQRT2,
+      );
+    }
+  for (let y = height - 2; y > 0; y--)
+    for (let x = width - 2; x > 0; x--) {
+      const p = y * width + x;
+      distance[p] = Math.min(
+        distance[p],
+        distance[p + 1] + 1,
+        distance[p + width] + 1,
+        distance[p + width + 1] + Math.SQRT2,
+        distance[p + width - 1] + Math.SQRT2,
+      );
+    }
+  return distance;
+}
+
 function shade(value: number, layer: number) {
   if (!Number.isFinite(value)) return rgb[0][5];
   const row = rgb[layer];
@@ -148,6 +191,7 @@ export function createField(grid: Grid, refresh: () => void) {
   }
   ctx.fill(mask);
   const valid = ctx.getImageData(0, 0, width, height).data;
+  const distance = distanceToEdge(valid, width, height);
   const image = paint.createImageData(width, height),
     pixels = image.data;
   const samples = cells.map((c) => project(c.coordinates));
@@ -156,7 +200,8 @@ export function createField(grid: Grid, refresh: () => void) {
       69 /
       Math.cos(latitude((north + south) / 2) * rad)) *
     scale;
-  const reach = Math.max(3, radius * 2.15);
+  const reach = Math.max(3, radius * 2.55);
+  const feather = Math.max(3, Math.min(24, radius * 1.16));
   const core: number[] = [];
   const indices: number[] = [],
     weights: number[] = [],
@@ -195,7 +240,7 @@ export function createField(grid: Grid, refresh: () => void) {
         nearestIndex = indices.length;
       }
       indices.push(i);
-      weights.push((1 - d / (reach * reach)) ** 3 / Math.max(0.00001, d));
+      weights.push((1 - d / (reach * reach)) ** 3 / (d + (radius * 0.22) ** 2));
     }
     if (indices.length === first) continue;
     // Nearest missing sample masks a hole. Never fill it from adjacent data.
@@ -204,23 +249,8 @@ export function createField(grid: Grid, refresh: () => void) {
     core.push(nearest < Math.max(1, radius * 0.14) ** 2 ? indices[first] : -1);
     inside.push(p);
     offsets.push(indices.length);
-    let dist = 0;
-    const feather = Math.max(2, Math.min(12, radius * 0.7));
-    for (; dist < feather; dist++) {
-      if (
-        x <= dist ||
-        x >= width - dist ||
-        y <= dist ||
-        y >= height - dist ||
-        !valid[(p - dist) * 4 + 3] ||
-        !valid[(p + dist) * 4 + 3] ||
-        !valid[(p - dist * width) * 4 + 3] ||
-        !valid[(p + dist * width) * 4 + 3]
-      )
-        break;
-    }
-    const f = clamp(dist / feather);
-    pixels[4 * p + 3] = 255 * f * f * (3 - 2 * f);
+    pixels[4 * p + 3] =
+      valid[4 * p + 3] * smoothstep(clamp(distance[p] / feather));
   }
   // The trip geometry stays fixed. Pack source samples once so the hot
   // loop never traverses JSON or allocates per pixel during playback.

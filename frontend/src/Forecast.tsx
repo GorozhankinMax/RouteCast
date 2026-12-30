@@ -188,85 +188,91 @@ export default function Forecast(p: Props) {
             ))}
           </div>
         </div>
-        <div className="row clock">
-          <strong>
-            +{hour}
-            {t("h")}
-          </strong>
-          <span>{local(grid.timestamps[hour], p.zone)}</span>
-          {layer === 1 && vectors && (
-            <button
-              className="flow"
-              aria-label={t("Wind flow")}
-              title={t("Wind flow")}
-              aria-pressed={p.flow}
-              onClick={() => p.setFlow(!p.flow)}
-            >
-              <Wind />
-            </button>
-          )}
-        </div>
-        <div className="flex items-center">
-          <button
-            className="play"
-            disabled={!p.visible || !p.opacity}
-            aria-label={t(play ? "Pause" : "Play")}
-            onClick={() => {
-              if (hour === 48) setHour(0);
-              if (play) p.clock.current?.(hour);
-              setPlay(!play);
-            }}
-          >
-            {play ? <Pause /> : <Play />}
-          </button>
-          <button
-            aria-label={t("Previous hour")}
-            disabled={!hour}
-            onClick={() => seek(hour - 1)}
-          >
-            <ChevronLeft />
-          </button>
-          <div
-            className="grow relative ruler"
-            ref={ruler}
-            style={{ "--hour": (hour / 48) * 100 + "%" } as React.CSSProperties}
-          >
-            <div className="track">
-              {Array.from({ length: 49 }, (_, i) => (
-                <span key={i} />
-              ))}
-              <div />
-              <b />
-            </div>
-            <input
-              aria-label={t("Forecast hour")}
-              type="range"
-              min="0"
-              max="48"
-              value={hour}
-              onChange={(e) => seek(+e.target.value)}
-            />
-            <div className="ticks row">
-              {[0, 12, 24, 36, 48].map((n) => (
-                <span key={n}>
-                  {n}
-                  {t("h")}
-                </span>
-              ))}
-            </div>
+        <div className="forecast-body">
+          <div className="row clock">
+            <strong>
+              +{hour}
+              {t("h")}
+            </strong>
+            <span>{local(grid.timestamps[hour], p.zone)}</span>
+            {layer === 1 && vectors && (
+              <button
+                className="flow"
+                aria-label={t("Wind flow")}
+                title={t("Wind flow")}
+                aria-pressed={p.flow}
+                onClick={() => p.setFlow(!p.flow)}
+              >
+                <Wind />
+              </button>
+            )}
           </div>
-          <button
-            aria-label={t("Next hour")}
-            disabled={hour === 48}
-            onClick={() => seek(hour + 1)}
-          >
-            <ChevronRight />
-          </button>
+          <div className="transport flex items-center">
+            <button
+              className="play"
+              disabled={!p.visible || !p.opacity}
+              aria-label={t(play ? "Pause" : "Play")}
+              onClick={() => {
+                if (hour === 48) setHour(0);
+                if (play) p.clock.current?.(hour);
+                setPlay(!play);
+              }}
+            >
+              {play ? <Pause /> : <Play />}
+            </button>
+            <button
+              aria-label={t("Previous hour")}
+              disabled={!hour}
+              onClick={() => seek(hour - 1)}
+            >
+              <ChevronLeft />
+            </button>
+            <div
+              className="grow relative ruler"
+              ref={ruler}
+              style={
+                { "--hour": (hour / 48) * 100 + "%" } as React.CSSProperties
+              }
+            >
+              <div className="track">
+                {Array.from({ length: 49 }, (_, i) => (
+                  <span key={i} />
+                ))}
+                <div />
+                <b />
+              </div>
+              <input
+                aria-label={t("Forecast hour")}
+                type="range"
+                min="0"
+                max="48"
+                value={hour}
+                onChange={(e) => seek(+e.target.value)}
+              />
+              <div className="ticks row">
+                {[0, 12, 24, 36, 48].map((n) => (
+                  <span key={n}>
+                    {n}
+                    {t("h")}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <button
+              aria-label={t("Next hour")}
+              disabled={hour === 48}
+              onClick={() => seek(hour + 1)}
+            >
+              <ChevronRight />
+            </button>
+          </div>
         </div>
-        <Legend layer={layer} />
-        <div className="resolution">
-          {t("Interpolated forecast")} · {ru ? "шаг" : "spacing"} ≈{" "}
-          {number(grid.resolution_miles, 1)} {ru ? "миль" : "mi"}
+        <div className="forecast-key">
+          <Legend layer={layer} />
+          <div className="resolution">
+            {t("Interpolated forecast")} · {ru ? "шаг" : "spacing"} ≈{" "}
+            {number(grid.resolution_miles, 1)} {ru ? "миль" : "mi"}
+          </div>
         </div>
       </section>
     </>

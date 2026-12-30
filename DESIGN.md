@@ -1,5 +1,7 @@
-# Atmospheric Glass
+# RouteCast
 
-Use the map as the full-bleed surface. Cool pearl or ink glass floats over low-saturation terrain. Keep the route and forecast saturated. Group related actions with whitespace, hairlines and text weight. Use Geist with tabular figures and a deep ocean accent. Favor a single connected origin and destination list and an understated time ruler. On phones the header is a grab handle. Keep technical information within reach through disclosure.
+The map fills the viewport. The desktop workspace separates the identity and view controls from the trip sheet. The mobile workspace brings them together above the bottom sheet. Route options are a flat comparison list with aligned durations and mileage, with disclosures for route and checkpoint details. The forecast dock gives hour controls and weather layers their own space.
 
-Motion shows continuity between plans, trips and geographic positions. Use short ease-out transitions for direct manipulation, a settling sheet for mobile and a slower camera fit. Respect reduced motion and isolate weather rendering from UI updates.
+Use warm translucent glass and muted olive ink in daylight. At night, use dark smoked glass and a pale moss accent. Geist carries both prose and measurements. Keep map labels legible through the weather. Use physical forecast thresholds to guide color transitions, with a solid No Travel color, gray for missing data, and an interior edge feather computed from the corridor shape.
+
+Use short ease-out transitions for direct manipulation. Move the sheet and camera to keep the trip in view. Respect reduced motion and isolate forecast rendering from UI updates.

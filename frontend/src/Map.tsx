@@ -62,7 +62,7 @@ function fit(map: GLMap, a?: Analysis, animate = true) {
   else bounds.extend([-124.7, 25]).extend([-67, 49]);
   const { clientWidth: w, clientHeight: h } = map.getContainer();
   const mobile = w <= 800;
-  const bottom = mobile ? (a ? 285 : 475) : a ? 170 : 55;
+  const bottom = mobile ? (a ? Math.min(365, h * 0.44) : 475) : a ? 170 : 55;
   map.fitBounds(bounds, {
     padding: {
       left: mobile ? 24 : 425,
@@ -79,7 +79,7 @@ function fit(map: GLMap, a?: Analysis, animate = true) {
 }
 function setup(m: GLMap, dark: boolean) {
   if (!dark && m.getLayer("water"))
-    m.setPaintProperty("water", "fill-color", "#acd5e6");
+    m.setPaintProperty("water", "fill-color", "#b7c8c0");
   for (const id of ["others", "selected", "stops"])
     m.addSource(id, {
       type: "geojson",
@@ -515,6 +515,7 @@ export default function TripMap(props: MapProps) {
         paint: {
           "raster-opacity": 0,
           "raster-fade-duration": 0,
+          "raster-resampling": "linear",
           "raster-opacity-transition": {
             duration: matchMedia("(prefers-reduced-motion: reduce)").matches
               ? 0

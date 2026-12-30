@@ -1,5 +1,5 @@
 import { useLocale } from "./locale";
-import { X, Clock3, ShieldCheck } from "lucide-react";
+import { X } from "lucide-react";
 import {
   risks,
   palette,
@@ -160,14 +160,14 @@ export function Results({
                 aria-pressed={active}
                 onClick={() => select(r.id)}
               >
-                <div className="row">
+                <div className="route-heading">
                   <b>
                     {t("Route")} {r.id}{" "}
                     <span>{r.labels.slice(0, 2).join(" · ")}</span>
                   </b>
                   <strong>{duration(r.duration_seconds)}</strong>
                 </div>
-                <div className="row">
+                <div className="row route-meta">
                   <span>{miles(r.distance_miles)}</span>
                   <span>
                     {t("ETA")}{" "}
@@ -193,20 +193,14 @@ export function Results({
                   {r.eligible && (
                     <em className="peak">
                       <i style={{ background: palette[peak] }} />
-                      {ru ? "Макс. риск" : "Peak risk"} · {title(peak)}
+                      {title(peak)}
                     </em>
                   )}
                   {r.id === best && (
-                    <em>
-                      <ShieldCheck />
-                      {t("Recommended")}
-                    </em>
+                    <em className="recommended">{t("Recommended")}</em>
                   )}
                   {r.duration_seconds === fastest && (
-                    <em>
-                      <Clock3 />
-                      {t(r.eligible ? "Fastest" : "Fastest · excluded")}
-                    </em>
+                    <em>{t(r.eligible ? "Fastest" : "Fastest · excluded")}</em>
                   )}
                   {!!r.risk_miles.no_travel && <em>{t("No Travel")}</em>}
                   {r.forecast_coverage < 1 && <em>{t("Unknown")}</em>}

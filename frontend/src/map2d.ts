@@ -59,7 +59,10 @@ export function mount2D(
       paddingTopLeft: mobile ? [24, 80] : [425, 88],
       paddingBottomRight: [
         mobile ? (a && y < 760 ? 71 : 27) : 90,
-        Math.min(y * 0.57, mobile ? (a ? 285 : 475) : a ? 170 : 55),
+        Math.min(
+          y * 0.57,
+          mobile ? (a ? Math.min(365, y * 0.44) : 475) : a ? 170 : 55,
+        ),
       ],
       maxZoom: 14,
       animate,

@@ -227,7 +227,7 @@ export function Planner({
         submit();
       }}
     >
-      <h2>{t("Plan your trip")}</h2>
+      <h2 className="planner-title">{t("Plan your trip")}</h2>
       <div className="addresses">
         {(["origin", "destination"] as const).map((f) => (
           <Location
@@ -318,28 +318,30 @@ export function Planner({
           {message(invalid)}
         </p>
       )}
-      <button className="primary" disabled={busy}>
-        {t(busy ? "Analyzing…" : "Analyze routes")}
-        <ArrowRight />
-      </button>
-      {!d.demo && (
-        <button
-          type="button"
-          className="example"
-          disabled={busy}
-          onClick={() => {
-            setInvalid("");
-            run({
-              mode: "demo",
-              departure_at: departure(""),
-              load_weight_lb: 42000,
-              checkpoint_interval_miles: 25,
-            });
-          }}
-        >
-          {t("Try an example")}
+      <div className="planner-actions">
+        <button className="primary" disabled={busy}>
+          {t(busy ? "Analyzing…" : "Analyze routes")}
+          <ArrowRight />
         </button>
-      )}
+        {!d.demo && (
+          <button
+            type="button"
+            className="example"
+            disabled={busy}
+            onClick={() => {
+              setInvalid("");
+              run({
+                mode: "demo",
+                departure_at: departure(""),
+                load_weight_lb: 42000,
+                checkpoint_interval_miles: 25,
+              });
+            }}
+          >
+            {t("Try an example")}
+          </button>
+        )}
+      </div>
     </form>
   );
 }

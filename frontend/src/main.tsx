@@ -97,15 +97,15 @@ function App({ switchLanguage }: { switchLanguage: () => void }) {
                 },
                 { transform: "translateY(0)" },
               ],
-              { duration: 340, easing: "cubic-bezier(.22,.74,.28,1)" },
+              { duration: 280, easing: "cubic-bezier(.22,.74,.28,1)" },
             )
           : node.animate(
               [
                 {
                   clipPath:
-                    "inset(0 0 " + Math.max(0, delta) + "px 0 round 26px)",
+                    "inset(0 0 " + Math.max(0, delta) + "px 0 round 18px)",
                 },
-                { clipPath: "inset(0 0 0 0 round 26px)" },
+                { clipPath: "inset(0 0 0 0 round 18px)" },
               ],
               { duration: 290, easing: "cubic-bezier(.2,.8,.2,1)" },
             );
@@ -317,6 +317,7 @@ function App({ switchLanguage }: { switchLanguage: () => void }) {
         }
       >
         <header
+          className="command-bar"
           onPointerDown={(e) => {
             swiped.current = false;
             startY.current = e.clientY;
@@ -339,7 +340,7 @@ function App({ switchLanguage }: { switchLanguage: () => void }) {
             }}
           >
             <img src="/mark.svg" alt="" />
-            routecast<span>.</span>
+            RouteCast
             {open ? <ChevronDown /> : <ChevronUp />}
           </button>
           <button
@@ -361,72 +362,76 @@ function App({ switchLanguage }: { switchLanguage: () => void }) {
             {dark ? <Sun /> : <Moon />}
           </button>
         </header>
-        {busy && <div className="loading" aria-label={t("Analyzing routes")} />}
-        {draft.demo && (
-          <div className="demo">
-            {t("Demo data · Not a live forecast")}
-            <button onClick={reset}>{t("Exit demo")}</button>
-          </div>
-        )}
-        {dirty && (
-          <div className="warning" role="status">
-            {t("Results outdated · Analyze again")}
-          </div>
-        )}
-        {open && (
-          <div className="scroll" ref={scroll}>
-            {analysis && input && (
-              <div className="trip">
-                <div className="row">
-                  <b>
-                    {input.origin.label} → {input.destination.label}
-                  </b>
-                  <button
-                    aria-label={t(editing ? "Hide form" : "Edit trip")}
-                    onClick={() => {
-                      setEditing(!editing);
-                      setPicking("");
-                    }}
-                  >
-                    {editing ? <X /> : <PencilLine />}
-                  </button>
+        <div className="workspace">
+          {busy && (
+            <div className="loading" aria-label={t("Analyzing routes")} />
+          )}
+          {draft.demo && (
+            <div className="demo">
+              {t("Demo data · Not a live forecast")}
+              <button onClick={reset}>{t("Exit demo")}</button>
+            </div>
+          )}
+          {dirty && (
+            <div className="warning" role="status">
+              {t("Results outdated · Analyze again")}
+            </div>
+          )}
+          {open && (
+            <div className="scroll" ref={scroll}>
+              {analysis && input && (
+                <div className="trip">
+                  <div className="row">
+                    <b>
+                      {input.origin.label} → {input.destination.label}
+                    </b>
+                    <button
+                      aria-label={t(editing ? "Hide form" : "Edit trip")}
+                      onClick={() => {
+                        setEditing(!editing);
+                        setPicking("");
+                      }}
+                    >
+                      {editing ? <X /> : <PencilLine />}
+                    </button>
+                  </div>
+                  <small>
+                    {local(input.departure_at, input.origin.timezone)} ·{" "}
+                    {number(input.load_weight_lb)} {t("lb")} ·{" "}
+                    {miles(input.checkpoint_interval_miles)}
+                  </small>
                 </div>
-                <small>
-                  {local(input.departure_at, input.origin.timezone)} ·{" "}
-                  {number(input.load_weight_lb)} {t("lb")} ·{" "}
-                  {miles(input.checkpoint_interval_miles)}
-                </small>
-              </div>
-            )}
-            {editing && (
-              <Planner
-                mapUnavailable={mapUnavailable}
-                draft={draft}
-                edit={edit}
-                pick={(f) => {
-                  setPicking(f);
-                  setPoint(undefined);
-                  if (mobile()) setOpen(false);
-                }}
-                run={run}
-                busy={busy}
-              />
-            )}
-            {error && (
-              <p role="alert" className="warning">
-                {message(error)}
-              </p>
-            )}
-            {analysis && (
-              <Results
-                data={analysis}
-                id={chosen}
-                select={select}
-                inspect={inspect}
-              />
-            )}
-          </div>
-        )}
+              )}
+              {editing && (
+                <Planner
+                  mapUnavailable={mapUnavailable}
+                  draft={draft}
+                  edit={edit}
+                  pick={(f) => {
+                    setPicking(f);
+                    setPoint(undefined);
+                    if (mobile()) setOpen(false);
+                  }}
+                  run={run}
+                  busy={busy}
+                />
+              )}
+              {error && (
+                <p role="alert" className="warning">
+                  {message(error)}
+                </p>
+              )}
+              {analysis && (
+                <Results
+                  data={analysis}
+                  id={chosen}
+                  select={select}
+                  inspect={inspect}
+                />
+              )}
+            </div>
+          )}
+        </div>
       </section>
       {point && input && (
         <Details
