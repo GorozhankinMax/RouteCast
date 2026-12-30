@@ -1,3 +1,4 @@
+import { useLocale } from "./locale";
 import { useEffect, useState } from "react";
 import {
   Play,
@@ -7,18 +8,10 @@ import {
   CloudSun,
   X,
 } from "lucide-react";
-import {
-  type Grid,
-  local,
-  layers,
-  scales,
-  stops,
-  risks,
-  palette,
-  title,
-} from "./model";
+import { type Grid, layers, scales, stops, risks, palette } from "./model";
 
 export function Legend({ layer = 0 }: { layer?: number }) {
+  const { t, title, number } = useLocale();
   return (
     <div className="legend">
       {layer === 0 ? (
@@ -30,16 +23,16 @@ export function Legend({ layer = 0 }: { layer?: number }) {
         ))
       ) : (
         <>
-          <b>{layer === 1 ? "mph" : "in/h"}</b>
+          <b>{t(layer === 1 ? "mph" : "in/h")}</b>
           {[0, ...stops[layer]].map((v, i) => (
             <span key={i}>
               <i style={{ background: scales[layer][i] }} />
-              {v}+
+              {number(v)}+
             </span>
           ))}
           <span>
             <i style={{ background: palette.unknown }} />
-            Unknown
+            {t("Unknown")}
           </span>
         </>
       )}
@@ -64,6 +57,7 @@ type Props = {
 };
 export default function Forecast(p: Props) {
   const { hour, setHour, layer, setLayer, grid, show, setShow } = p;
+  const { t, local, number, ru } = useLocale();
   const [play, setPlay] = useState(false);
   useEffect(() => {
     if (!play) return;
@@ -83,13 +77,16 @@ export default function Forecast(p: Props) {
       {show && (
         <div className="surface options">
           <div className="row">
-            <h3>Map layers</h3>
-            <button aria-label="Close layers" onClick={() => setShow(false)}>
+            <h3>{t("Map layers")}</h3>
+            <button
+              aria-label={t("Close layers")}
+              onClick={() => setShow(false)}
+            >
               <X />
             </button>
           </div>
           <label>
-            Checkpoints
+            {t("Checkpoints")}
             <input
               type="checkbox"
               checked={p.points}
@@ -97,7 +94,7 @@ export default function Forecast(p: Props) {
             />
           </label>
           <label>
-            Forecast overlay
+            {t("Forecast overlay")}
             <input
               type="checkbox"
               checked={p.visible}
@@ -105,9 +102,9 @@ export default function Forecast(p: Props) {
             />
           </label>
           <label>
-            Opacity · {p.opacity}%
+            {t("Opacity")} · {p.opacity}%
             <input
-              aria-label="Opacity"
+              aria-label={t("Opacity")}
               type="range"
               min="0"
               max="100"
@@ -116,43 +113,51 @@ export default function Forecast(p: Props) {
             />
           </label>
           <small>
-            ~{grid.resolution_miles.toFixed(1)} mi cells ·{" "}
-            {(grid.coverage * 100).toFixed(1)}% coverage
+            {ru ? "Шаг сетки ≈ " : "~"}
+            {number(grid.resolution_miles, 1)} {ru ? "мили" : "mi cells"} ·{" "}
+            {number(grid.coverage * 100, 1)}% {t("coverage")}
           </small>
           {grid.warnings.map((w) => (
-            <p key={w}>{w}</p>
+            <p key={w}>
+              {t("Incomplete grid. Gray cells indicate missing values.")}
+            </p>
           ))}
         </div>
       )}
-      <section className="timeline surface" aria-label="Weather forecast">
+      <section className="timeline surface" aria-label={t("Weather forecast")}>
         <div className="row topLine">
           <div className="flex items-center gap-2">
             <CloudSun />
-            <b>Forecast {!p.visible && "· Off"}</b>
+            <b>
+              {t("Forecast")} {!p.visible && t("· Off")}
+            </b>
           </div>
           <div className="tabs">
             {layers.map((l, i) => (
               <button
-                key={l}
+                key={t(l)}
                 aria-pressed={i === layer}
                 onClick={() => {
                   setLayer(i);
                   p.setVisible(true);
                 }}
               >
-                {l}
+                {t(l)}
               </button>
             ))}
           </div>
         </div>
         <div className="row clock">
-          <strong>+{hour}h</strong>
+          <strong>
+            +{hour}
+            {t("h")}
+          </strong>
           {local(grid.timestamps[hour], p.zone)}
         </div>
         <div className="flex items-center">
           <button
             className="play"
-            aria-label={play ? "Pause" : "Play"}
+            aria-label={t(play ? "Pause" : "Play")}
             onClick={() => {
               if (hour === 48) setHour(0);
               setPlay(!play);
@@ -161,7 +166,7 @@ export default function Forecast(p: Props) {
             {play ? <Pause /> : <Play />}
           </button>
           <button
-            aria-label="Previous hour"
+            aria-label={t("Previous hour")}
             disabled={!hour}
             onClick={() => seek(hour - 1)}
           >
@@ -169,7 +174,7 @@ export default function Forecast(p: Props) {
           </button>
           <div className="grow relative">
             <input
-              aria-label="Forecast hour"
+              aria-label={t("Forecast hour")}
               type="range"
               min="0"
               max="48"
@@ -178,12 +183,15 @@ export default function Forecast(p: Props) {
             />
             <div className="ticks row">
               {[0, 12, 24, 36, 48].map((n) => (
-                <span key={n}>{n}h</span>
+                <span key={n}>
+                  {n}
+                  {t("h")}
+                </span>
               ))}
             </div>
           </div>
           <button
-            aria-label="Next hour"
+            aria-label={t("Next hour")}
             disabled={hour === 48}
             onClick={() => seek(hour + 1)}
           >

@@ -1,3 +1,4 @@
+import { useLocale } from "./locale";
 import { useEffect, useState } from "react";
 import {
   ArrowDownUp,
@@ -56,6 +57,7 @@ function Location({
   pick: () => void;
   locked: boolean;
 }) {
+  const { t, message } = useLocale();
   const [list, setList] = useState<Place[]>([]);
   const [error, setError] = useState("");
   const [focus, setFocus] = useState(false);
@@ -92,7 +94,7 @@ function Location({
   }
   return (
     <div className="location relative">
-      <label htmlFor={name}>{label}</label>
+      <label htmlFor={name}>{t(label)}</label>
       <div className="field">
         {name === "origin" ? <CircleDot /> : <MapPin />}
         <input
@@ -102,9 +104,9 @@ function Location({
           aria-activedescendant={list.length ? name + index : undefined}
           id={name}
           value={value.text}
-          placeholder={
-            name === "origin" ? "Enter starting address" : "Enter destination"
-          }
+          placeholder={t(
+            name === "origin" ? "Enter starting address" : "Enter destination",
+          )}
           autoComplete="off"
           disabled={locked}
           onChange={(e) => {
@@ -134,8 +136,12 @@ function Location({
         {!locked && (
           <button
             type="button"
-            aria-label={"Pick " + name + " on map"}
-            title="Pick on map"
+            aria-label={t(
+              name === "origin"
+                ? "Pick origin on map"
+                : "Pick destination on map",
+            )}
+            title={t("Pick on map")}
             onClick={pick}
           >
             <LocateFixed />
@@ -165,7 +171,7 @@ function Location({
           className="warning choices"
           onClick={() => setAttempt(attempt + 1)}
         >
-          {error} Retry
+          {message(error)} {t("Retry")}
         </button>
       )}
     </div>
@@ -179,6 +185,7 @@ type Props = {
   busy: boolean;
 };
 export function Planner({ draft: d, edit, pick, run, busy }: Props) {
+  const { t, message, miles } = useLocale();
   const [invalid, setInvalid] = useState("");
   function update(v: Partial<Draft>) {
     setInvalid("");
@@ -189,6 +196,8 @@ export function Planner({ draft: d, edit, pick, run, busy }: Props) {
       if (!d.origin.place || !d.destination.place)
         throw Error("Select both addresses from suggestions or the map.");
       if (!d.weight) throw Error("Enter the load weight in pounds.");
+      if (!Number.isFinite(+d.weight) || +d.weight < 0 || +d.weight > 1000000)
+        throw Error("Weight must be between 0 and 1,000,000 lb.");
       if (d.scheduled && !d.time) throw Error("Choose a local departure time.");
       run({
         mode: d.demo ? "demo" : "live",
@@ -207,12 +216,13 @@ export function Planner({ draft: d, edit, pick, run, busy }: Props) {
   }
   return (
     <form
+      noValidate
       onSubmit={(e) => {
         e.preventDefault();
         submit();
       }}
     >
-      <h2>Plan your trip</h2>
+      <h2>{t("Plan your trip")}</h2>
       <div className="addresses">
         {(["origin", "destination"] as const).map((f) => (
           <Location
@@ -228,7 +238,7 @@ export function Planner({ draft: d, edit, pick, run, busy }: Props) {
           <button
             type="button"
             className="swap"
-            aria-label="Swap addresses"
+            aria-label={t("Swap addresses")}
             onClick={() =>
               update({ origin: d.destination, destination: d.origin })
             }
@@ -238,24 +248,24 @@ export function Planner({ draft: d, edit, pick, run, busy }: Props) {
         )}
       </div>
       <div>
-        <label>Departure</label>
+        <label>{t("Departure")}</label>
         <div className="tabs">
-          {["Depart now", "Schedule"].map((l, i) => (
+          {(["Depart now", "Schedule"] as const).map((l, i) => (
             <button
-              key={l}
+              key={t(l)}
               type="button"
               aria-pressed={d.scheduled === !!i}
               onClick={() => update({ scheduled: !!i })}
             >
               {i ? <CalendarClock /> : <Clock3 />}
-              {l}
+              {t(l)}
             </button>
           ))}
         </div>
         {d.scheduled && (
           <input
             className="field w-full mt-2"
-            aria-label="Local departure"
+            aria-label={t("Local departure")}
             type="datetime-local"
             value={d.time}
             onChange={(e) => update({ time: e.target.value })}
@@ -263,12 +273,12 @@ export function Planner({ draft: d, edit, pick, run, busy }: Props) {
         )}
         {d.origin.place && (
           <small>
-            Origin time · {d.origin.place.timezone || "Unavailable"}
+            {t("Origin time")} · {d.origin.place.timezone || t("Unavailable")}
           </small>
         )}
       </div>
       <div>
-        <label htmlFor="weight">Load weight</label>
+        <label htmlFor="weight">{t("Load weight")}</label>
         <div className="field">
           <Weight />
           <input
@@ -276,16 +286,16 @@ export function Planner({ draft: d, edit, pick, run, busy }: Props) {
             step="any"
             min={0}
             max={1000000}
-            placeholder="Enter weight"
+            placeholder={t("Enter weight")}
             value={d.weight}
             id="weight"
             onChange={(e) => update({ weight: e.target.value })}
           />
-          <span>lb</span>
+          <span>{t("lb")}</span>
         </div>
       </div>
       <div>
-        <label>Checkpoint interval</label>
+        <label>{t("Checkpoint interval")}</label>
         <div className="tabs">
           {[10, 25, 50].map((n) => (
             <button
@@ -294,19 +304,19 @@ export function Planner({ draft: d, edit, pick, run, busy }: Props) {
               aria-pressed={d.interval === n}
               onClick={() => update({ interval: n })}
             >
-              {n} mi
+              {miles(n)}
             </button>
           ))}
         </div>
       </div>
       {invalid && (
         <p role="alert" className="warning">
-          {invalid}
+          {message(invalid)}
         </p>
       )}
       <button className="primary" disabled={busy}>
         <Route />
-        {busy ? "Analyzing…" : "Analyze routes"}
+        {t(busy ? "Analyzing…" : "Analyze routes")}
         <ArrowRight />
       </button>
       {!d.demo && (
@@ -325,7 +335,7 @@ export function Planner({ draft: d, edit, pick, run, busy }: Props) {
           }}
         >
           <FlaskConical />
-          Try an example
+          {t("Try an example")}
         </button>
       )}
     </form>

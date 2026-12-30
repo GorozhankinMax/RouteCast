@@ -1,15 +1,9 @@
+import { useLocale } from "./locale";
 import { useEffect, useRef, useState } from "react";
 import maplibre, { type GeoJSONSource, type Map as GLMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Plus, Minus, Scan, Layers, MapPin } from "lucide-react";
-import {
-  color,
-  palette,
-  title,
-  type Analysis,
-  type Grid,
-  type Point,
-} from "./model";
+import { color, palette, type Analysis, type Grid, type Point } from "./model";
 import type { Feature, FeatureCollection } from "geojson";
 
 type Props = {
@@ -121,6 +115,7 @@ function data(m: GLMap, id: string, features: Feature[]) {
   m.getSource<GeoJSONSource>(id)?.setData(collection);
 }
 export default function TripMap(props: Props) {
+  const { t, title, miles } = useLocale();
   const { analysis, id, dark, points, picking, grid, layer, hour, opacity } =
     props;
   const container = useRef<HTMLDivElement>(null);
@@ -222,6 +217,7 @@ export default function TripMap(props: Props) {
   useEffect(() => {
     const m = ref.current;
     if (!m) return;
+    m.getCanvas().setAttribute("aria-label", t("Trip map"));
     m.getCanvas().style.cursor = picking ? "crosshair" : "";
     if (fitted.current !== analysis) {
       fit(m, analysis);
@@ -260,14 +256,13 @@ export default function TripMap(props: Props) {
             end: !i || i === r.checkpoints.length - 1,
             idx: i,
             label: i ? "B" : "A",
-            tooltip:
-              Math.round(c.distance_miles) + " mi · " + title(c.final_risk),
+            tooltip: miles(c.distance_miles) + " · " + title(c.final_risk),
             color: palette[c.final_risk],
           },
         }))
         .filter((c) => points || c.properties.end) || [],
     );
-  }, [ready, analysis, id, points, picking]);
+  }, [ready, analysis, id, points, picking, title, miles]);
   useEffect(() => {
     const m = ref.current;
     if (m?.getSource("cells"))
@@ -299,7 +294,11 @@ export default function TripMap(props: Props) {
   }, [ready, opacity]);
   return (
     <>
-      <div className="absolute inset-0" ref={container} aria-label="Trip map" />
+      <div
+        className="absolute inset-0"
+        ref={container}
+        aria-label={t("Trip map")}
+      />
       {error && (
         <button
           className="mapError surface"
@@ -308,13 +307,13 @@ export default function TripMap(props: Props) {
             setRetry((v) => v + 1);
           }}
         >
-          Map unavailable · Retry
+          {t("Map unavailable · Retry")}
         </button>
       )}
       <div className="tools">
         {grid && !picking && (
           <button
-            aria-label="Map layers"
+            aria-label={t("Map layers")}
             className="surface"
             onClick={props.onControls}
           >
@@ -322,15 +321,21 @@ export default function TripMap(props: Props) {
           </button>
         )}
         <div className="surface">
-          <button aria-label="Zoom in" onClick={() => ref.current?.zoomIn()}>
+          <button
+            aria-label={t("Zoom in")}
+            onClick={() => ref.current?.zoomIn()}
+          >
             <Plus />
           </button>
-          <button aria-label="Zoom out" onClick={() => ref.current?.zoomOut()}>
+          <button
+            aria-label={t("Zoom out")}
+            onClick={() => ref.current?.zoomOut()}
+          >
             <Minus />
           </button>
         </div>
         <button
-          aria-label="Fit routes"
+          aria-label={t("Fit routes")}
           className="surface"
           onClick={() => ref.current && fit(ref.current, analysis)}
         >
@@ -340,7 +345,11 @@ export default function TripMap(props: Props) {
       {picking && (
         <button className="notice surface" onClick={() => props.onPick(NaN, 0)}>
           <MapPin />
-          Choose {picking} on map · Cancel
+          {t(
+            picking === "origin"
+              ? "Choose origin on map · Cancel"
+              : "Choose destination on map · Cancel",
+          )}
         </button>
       )}
     </>

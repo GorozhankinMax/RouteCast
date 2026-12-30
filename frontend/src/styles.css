@@ -737,3 +737,50 @@ main .maplibregl-map {
     top: 60px;
   }
 }
+.language {
+  margin-left: auto;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 650;
+}
+:lang(ru) .stats {
+  grid-template-columns: 1fr;
+}
+:lang(ru) .stats span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+:lang(ru) .stats b {
+  margin-left: auto;
+}
+:lang(ru) .details dd,
+:lang(ru) .breakdown dd {
+  text-align: right;
+}
+:lang(ru) .timeline .legend {
+  justify-content: center;
+  column-gap: 12px;
+}
+:lang(ru) .options label {
+  flex-wrap: wrap;
+}
+:lang(ru) .primary {
+  font-size: 14px;
+}
+@media (max-width: 380px) {
+  :lang(ru) .primary svg:last-child {
+    display: none;
+  }
+  :lang(ru) .tabs button {
+    font-size: 12px;
+    gap: 4px;
+  }
+  :lang(ru) .demo {
+    font-size: 11px;
+    padding: 0 10px;
+  }
+  :lang(ru) .card .row:nth-child(2) {
+    flex-wrap: wrap;
+  }
+}

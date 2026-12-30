@@ -11,28 +11,39 @@ def worst(values):
     return 4 if 4 in values else None if None in values else max(values)
 
 
-def evaluate(values, load):
+def evaluate(values, load, *, details=None):
     levels = []
     reasons = []
     for i, (v, thresholds) in enumerate(zip(values, LIMITS)):
         if type(v) not in (int, float) or not isfinite(v) or v < 0:
             levels.append(None)
+            if details is not None:
+                details.append({"factor": i})
             reasons.append(FACTORS[i] + " unavailable")
             continue
         level = bisect_right(thresholds, v)
         if i and v == thresholds[-1]:
             level = 3
-        note = ""
+        load_limit = None
         if i == 0 and ((level == 2 and load > 40000) or (level == 3 and load > 30000)):
-            note = " with load over " + ("40,000" if level == 2 else "30,000") + " lb"
+            load_limit = 40000 if level == 2 else 30000
             level += 1
         if level:
-            boundary = thresholds[level - 1 - bool(note)]
+            boundary = thresholds[level - 1 - bool(load_limit)]
             sign = ">" if i and level == 4 else "≥"
+            if details is not None:
+                details.append(
+                    {
+                        "factor": i,
+                        "sign": sign,
+                        "boundary": boundary,
+                        "load_limit": load_limit,
+                    }
+                )
             reasons.append(
                 f"{FACTORS[i]} {sign} {boundary:g}"
                 + (" mph" if not i else " in/h")
-                + note
+                + (f" with load over {load_limit:,} lb" if load_limit else "")
             )
         levels.append(level)
     return worst(levels), levels, reasons or ["All factors below moderate thresholds"]
@@ -46,7 +57,8 @@ def assess(route, lookup, load):
     points = route["checkpoints"]
     for cp in points:
         values = lookup(cp["coordinates"], cp["eta_utc"])
-        level, factors, reasons = evaluate(values, load)
+        details = []
+        level, factors, reasons = evaluate(values, load, details=details)
         cp.update(
             weather=dict(
                 zip(("wind_mph", "rain_in_per_hour", "snow_in_per_hour"), values)
@@ -54,6 +66,7 @@ def assess(route, lookup, load):
             factor_risks=list(map(name, factors)),
             final_risk=name(level),
             reasons=reasons,
+            reason_details=details,
             weather_status="partial" if None in factors else "complete",
         )
     miles = dict.fromkeys(NAMES, 0.0)
@@ -120,6 +133,7 @@ def recommend(routes):
     return winner["id"], {
         "code": "comparison",
         "delta": delta,
+        "compared_route_id": other["id"],
         "explanation": f"Compared with route {other['id']}, "
         + (", ".join(differences) or "similar risk and time")
         + ".",

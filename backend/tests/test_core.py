@@ -255,3 +255,13 @@ def test_contract(client):
 )
 def test_invalid(client, changes):
     assert post(client, trip | changes).status_code == 400
+
+
+def test_risk_reason_metadata():
+    details = []
+    level, _, _ = evaluate([45, None, 0], 30001, details=details)
+    assert level == 4
+    assert details == [
+        {"factor": 0, "sign": "≥", "boundary": 45, "load_limit": 30000},
+        {"factor": 1},
+    ]

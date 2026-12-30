@@ -30,6 +30,8 @@ On Linux or macOS use `python3.12` and `.venv/bin/python`. No database, migratio
 
 ## Using the planner
 
+Choose **RU** or **EN** beside the theme button. English is the default. Changing the language keeps the draft, route selection and forecast hour. Addresses, map place names and road identifiers retain provider spelling. Both languages use US units.
+
 1. Select both US addresses from the suggestions or use the locator buttons to pick map positions. Scheduled departures use the origin's local time. Re-enter ambiguous or nonexistent daylight-saving times. Depart now reads the clock at submission.
 2. Enter cargo pounds and choose 10, 25 or 50 miles. Select **Analyze routes**. Edits mark existing results outdated until the next successful analysis.
 3. Compare travel time, local ETA, modeled delay, risk miles and coverage. Select a line or card. Click a colored point or open the keyboard-accessible checkpoint list. On phones, tap the brand or swipe the panel header to reveal the map.

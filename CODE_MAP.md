@@ -12,6 +12,7 @@
 | backend/routing/example.py | Explicit synthetic scenario |
 | backend/tests, backend/smoke.py | Offline pytest suite and opt-in TomTom probes |
 | frontend/src/main.tsx | Request lifecycle, applied vs draft state, theme and mobile panel |
+| frontend/src/locale.ts | English and Russian UI, localized messages, time and units |
 | frontend/src/model.ts | Shared contracts, time conversion, units and presentation helpers |
 | frontend/src/Planner.tsx | Address selection, schedules and validated submission |
 | frontend/src/Map.tsx | Single WebGL map, route selection and grid feature states |

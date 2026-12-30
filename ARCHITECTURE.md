@@ -12,7 +12,7 @@ flowchart LR
   B -->|signed continuation| A
 ```
 
-Django owns geometry, time, forecast sampling, risk and ranking. React holds the draft, immutable applied analysis, selection and playback state. Only the theme goes into local storage. No trip database or background jobs.
+Django owns geometry, time, forecast sampling, risk and ranking. React holds the draft, immutable applied analysis, selection and playback state. Only the theme and interface language go into local storage. No trip database or background jobs.
 
 ## Contracts
 
@@ -41,7 +41,7 @@ Example live input. Replace the illustrative timestamp with an instant in the ne
 
 Mode defaults to live. Demo supplies its own endpoints. Validate distinct coordinates, an approximate US bounding range (18–72 latitude, −180 to −65 longitude), an explicit offset, a two-minute clock tolerance and 0–1,000,000 lb. The upper weight limit is technical. Geocoding filters by US country, direct coordinates only receive bounds checks. Scheduled times use Temporal with DST disambiguation set to reject. Local time zones come from tzfpy, with UTC as the display fallback. The routing provider receives an absolute departure. The cargo weight is only used in the weather rules.
 
-Analysis includes an expiring analysis_id, applied_input, mode, complete or partial status, routes, recommended_route_id (nullable), recommendation, warnings, forecast_fetched_at and provider_metadata. Each route contains a LineString in longitude/latitude order, time summaries in seconds, labels, endpoint ETA, checkpoints, segments, risk_miles, forecast_coverage, average_risk, eligibility and warnings. Point IDs are local to the route. Each point includes its coordinates, local zone, eta_utc, distance_miles, weather, factor_risks in wind/rain/snow order, final_risk, weather_status and reasons. Segments carry both point IDs, their sliced geometry, length_miles, risk and data_status.
+Analysis includes an expiring analysis_id, applied_input, mode, complete or partial status, routes, recommended_route_id (nullable), recommendation, warnings, forecast_fetched_at and provider_metadata. Each route contains a LineString in longitude/latitude order, time summaries in seconds, labels, endpoint ETA, checkpoints, segments, risk_miles, forecast_coverage, average_risk, eligibility and warnings. Point IDs are local to the route. Each point includes its coordinates, local zone, eta_utc, distance_miles, weather, factor_risks in wind/rain/snow order, final_risk, weather_status and reasons. For bilingual display, reason_details supplies each triggering factor index, comparison sign, threshold and optional load limit. A missing factor has only its index. The recommendation includes compared_route_id alongside the existing deltas when a runner-up exists. Segments carry both point IDs, their sliced geometry, length_miles, risk and data_status.
 
 ## Analysis pipeline
 

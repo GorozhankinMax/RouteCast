@@ -1,10 +1,8 @@
+import { useLocale } from "./locale";
 import { X, Clock3, ShieldCheck } from "lucide-react";
 import {
-  duration,
-  local,
   risks,
   palette,
-  title,
   percentages,
   type Analysis,
   type Point,
@@ -19,11 +17,36 @@ export function Details({
   load: number;
   close: () => void;
 }) {
+  const { t, title, miles, number, local, ru } = useLocale();
+  const factors = [t("Wind"), t("Rain"), t("Snow")];
+  const reasons =
+    ru && c.reason_details
+      ? c.reason_details.length
+        ? c.reason_details.map((d) => {
+            const factor = factors[d.factor];
+            if (d.boundary === undefined) return factor + " · " + t("Unknown");
+            return (
+              factor +
+              " " +
+              d.sign +
+              " " +
+              number(d.boundary) +
+              " " +
+              t(d.factor ? "in/h" : "mph") +
+              (d.load_limit
+                ? " при грузе свыше " + number(d.load_limit) + " фунтов"
+                : "")
+            );
+          })
+        : [t("All factors below moderate thresholds")]
+      : c.reasons;
   return (
-    <aside className="surface details" aria-label="Checkpoint details">
+    <aside className="surface details" aria-label={t("Checkpoint details")}>
       <div className="row">
-        <h3>Checkpoint · {c.distance_miles.toFixed(1)} mi</h3>
-        <button aria-label="Close details" autoFocus onClick={close}>
+        <h3>
+          {t("Checkpoint")} · {miles(c.distance_miles, 1)}
+        </h3>
+        <button aria-label={t("Close details")} autoFocus onClick={close}>
           <X />
         </button>
       </div>
@@ -32,7 +55,9 @@ export function Details({
           <i style={{ background: palette[c.final_risk] }} />
           {title(c.final_risk)}
         </b>
-        <small>ETA {local(c.eta_utc, c.timezone)}</small>
+        <small>
+          {t("ETA")} {local(c.eta_utc, c.timezone)}
+        </small>
       </div>
       <dl>
         {[
@@ -42,18 +67,21 @@ export function Details({
         ].map((v, i) => (
           <div className="row" key={i}>
             <dt>
-              {["Wind", "Rain", "Snow"][i]} · {title(c.factor_risks[i])}
+              {factors[i]} · {title(c.factor_risks[i])}
             </dt>
             <dd>
               {v === null
-                ? "N/A"
-                : v.toFixed(i ? 3 : 1) + (i ? " in/h" : " mph")}
+                ? t("N/A")
+                : number(v, i ? 3 : 1) + " " + t(i ? "in/h" : "mph")}
             </dd>
           </div>
         ))}
       </dl>
-      <b>{load.toLocaleString("en-US")} lb load</b>
-      {c.reasons.map((reason) => (
+      <b>
+        {ru ? "Вес груза · " : ""}
+        {number(load)} {ru ? t("lb") : "lb load"}
+      </b>
+      {reasons.map((reason) => (
         <p key={reason}>{reason}</p>
       ))}
     </aside>
@@ -70,20 +98,54 @@ export function Results({
   select: (id: string) => void;
   inspect: (p: Point) => void;
 }) {
+  const { t, ru, title, local, duration, number, miles, message } = useLocale();
+  const recommendation = data.recommendation;
+  function explain() {
+    if (!ru) return recommendation.explanation;
+    if (!recommendation.delta) return message(recommendation.explanation);
+    const [severe, high, average, time] = recommendation.delta;
+    const parts = [];
+    if (severe >= 0.005)
+      parts.push(
+        "на " + number(severe, 2) + " миль меньше с критическим риском",
+      );
+    if (high >= 0.005)
+      parts.push("на " + number(high, 2) + " миль меньше с высоким риском");
+    if (!parts.length && average >= 0.005)
+      parts.push("средний риск ниже на " + number(average, 2));
+    if (time)
+      parts.push(
+        "на " +
+          number(Math.abs(time) / 60, 1) +
+          " мин " +
+          (time > 0 ? "быстрее" : "дольше"),
+      );
+    return (
+      "По сравнению с маршрутом " +
+      recommendation.compared_route_id +
+      " — " +
+      (parts.join(", ") || "сходные риск и время в пути") +
+      "."
+    );
+  }
   const best = data.recommended_route_id;
   const fastest = Math.min(...data.routes.map((r) => r.duration_seconds));
   return (
     <div className="results">
       <div className="row">
-        <h2>Route options</h2>
-        <small>{data.routes.length} available</small>
+        <h2>{t("Route options")}</h2>
+        <small>
+          {ru ? "Всего " : ""}
+          {data.routes.length}
+          {ru ? "" : " available"}
+        </small>
       </div>
       {data.warnings.map((w) => (
         <p className="warning" key={w}>
-          {w}
+          {message(w)}
         </p>
       ))}
-      {!best && <p className="warning">{data.recommendation.explanation}</p>}
+      {!best && <p className="warning">{explain()}</p>}
       {data.routes.map((r) => {
         const active = r.id === id;
         const pct = percentages(r);
@@ -96,14 +158,15 @@ export function Results({
             >
               <div className="row">
                 <b>
-                  Route {r.id} <span>{r.labels.slice(0, 2).join(" · ")}</span>
+                  {t("Route")} {r.id}{" "}
+                  <span>{r.labels.slice(0, 2).join(" · ")}</span>
                 </b>
                 <strong>{duration(r.duration_seconds)}</strong>
               </div>
               <div className="row">
-                <span>{Math.round(r.distance_miles)} mi</span>
+                <span>{miles(r.distance_miles)}</span>
                 <span>
-                  ETA{" "}
+                  {t("ETA")}{" "}
                   {local(
                     r.eta_end_utc,
                     data.applied_input.destination.timezone,
@@ -126,67 +189,76 @@ export function Results({
                 {r.id === best && (
                   <em>
                     <ShieldCheck />
-                    Recommended
+                    {t("Recommended")}
                   </em>
                 )}
                 {r.duration_seconds === fastest && (
                   <em>
                     <Clock3 />
-                    {r.eligible ? "Fastest" : "Fastest · excluded"}
+                    {t(r.eligible ? "Fastest" : "Fastest · excluded")}
                   </em>
                 )}
-                {!!r.risk_miles.no_travel && <em>No Travel</em>}
-                {r.forecast_coverage < 1 && <em>Unknown</em>}
-                {!!r.warnings.length && <em>Restrictions</em>}
+                {!!r.risk_miles.no_travel && <em>{t("No Travel")}</em>}
+                {r.forecast_coverage < 1 && <em>{t("Unknown")}</em>}
+                {!!r.warnings.length && <em>{t("Restrictions")}</em>}
               </div>
             </button>
             {active && (
               <div className="breakdown">
-                {r.id === best && <p>{data.recommendation.explanation}</p>}
+                {r.id === best && <p>{explain()}</p>}
                 {r.warnings.map((w, i) => (
-                  <p key={i}>{w}</p>
+                  <p key={i}>{message(w)}</p>
                 ))}
                 <div className="stats">
                   {risks.map((k, i) => (
                     <span key={k}>
                       <i style={{ background: palette[k] }} />
-                      {title(k)} <b>{r.risk_miles[k].toFixed(1)} mi</b> ·{" "}
-                      {pct[i]}%
+                      {title(k)} <b>{miles(r.risk_miles[k], 1)}</b> · {pct[i]}%
                     </span>
                   ))}
                 </div>
                 <dl>
                   <div className="row">
-                    <dt>Average risk</dt>
-                    <dd>{r.average_risk?.toFixed(2) ?? "N/A"}</dd>
+                    <dt>{t("Average risk")}</dt>
+                    <dd>
+                      {r.average_risk == null
+                        ? t("N/A")
+                        : number(r.average_risk, 2)}
+                    </dd>
                   </div>
                   <div className="row">
-                    <dt>Free-flow duration</dt>
+                    <dt>{t("Free-flow duration")}</dt>
                     <dd>{duration(r.base_duration_seconds)}</dd>
                   </div>
                   <div className="row">
-                    <dt>Est. traffic delay</dt>
+                    <dt>{t("Est. traffic delay")}</dt>
                     <dd>{duration(r.estimated_traffic_delay_seconds)}</dd>
                   </div>
                   <div className="row">
                     <dt>
-                      ETA ·{" "}
-                      {r.eta_quality === "spans"
-                        ? "Traffic model"
-                        : "Approximate"}
+                      {t("ETA")} ·{" "}
+                      {t(
+                        r.eta_quality === "spans"
+                          ? "Traffic model"
+                          : "Approximate",
+                      )}
                     </dt>
-                    <dd>{(r.forecast_coverage * 100).toFixed(1)}% coverage</dd>
+                    <dd>
+                      {number(r.forecast_coverage * 100, 1)}% {t("coverage")}
+                    </dd>
                   </div>
                 </dl>
                 <details>
-                  <summary>Checkpoints ({r.checkpoints.length})</summary>
+                  <summary>
+                    {t("Checkpoints")} ({r.checkpoints.length})
+                  </summary>
                   {r.checkpoints.map((c) => (
                     <button
                       key={c.id}
                       className="row w-full"
                       onClick={() => inspect(c)}
                     >
-                      {c.distance_miles.toFixed(1)} mi · {title(c.final_risk)}
+                      {miles(c.distance_miles, 1)} · {title(c.final_risk)}
                       <small>{local(c.eta_utc, c.timezone)}</small>
                     </button>
                   ))}
@@ -199,11 +271,11 @@ export function Results({
       <Legend />
       <small>
         {data.mode === "demo"
-          ? "Illustrative scenario"
+          ? t("Illustrative scenario")
           : data.forecast_fetched_at
-            ? "Forecast retrieved " + local(data.forecast_fetched_at)
-            : "Weather unavailable"}{" "}
-        · Planning only. Verify road and truck restrictions.
+            ? t("Forecast retrieved") + " " + local(data.forecast_fetched_at)
+            : t("Weather unavailable")}{" "}
+        · {t("Planning only. Verify road and truck restrictions.")}
       </small>
     </div>
   );

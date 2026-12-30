@@ -1,3 +1,4 @@
+import { useLocale } from "./locale";
 import { createRoot } from "react-dom/client";
 import { useEffect, useRef, useState } from "react";
 import { Moon, Sun, PencilLine, ChevronUp, ChevronDown, X } from "lucide-react";
@@ -9,7 +10,6 @@ import { Results, Details } from "./Results";
 import Forecast from "./Forecast";
 import {
   api,
-  local,
   type Grid,
   type Analysis,
   type Input,
@@ -18,7 +18,27 @@ import {
 } from "./model";
 import "./styles.css";
 const mobile = () => window.matchMedia("(max-width:800px)").matches;
-function App() {
+import { LanguageContext, type Language } from "./locale";
+function Root() {
+  const [lang, setLang] = useState<Language>(() =>
+    localStorage.getItem("language") === "ru" ? "ru" : "en",
+  );
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.title =
+      lang === "ru"
+        ? "RouteCast · Грузовые маршруты с учётом погоды"
+        : "RouteCast · Weather-aware truck routing";
+    localStorage.setItem("language", lang);
+  }, [lang]);
+  return (
+    <LanguageContext.Provider value={lang}>
+      <App switchLanguage={() => setLang(lang === "ru" ? "en" : "ru")} />
+    </LanguageContext.Provider>
+  );
+}
+function App({ switchLanguage }: { switchLanguage: () => void }) {
+  const { t, ru, message, number, miles, local } = useLocale();
   const [dark, setDark] = useState(localStorage.getItem("theme") === "dark");
   const [draft, setDraft] = useState(empty);
   const [analysis, setAnalysis] = useState<Analysis>();
@@ -162,7 +182,7 @@ function App() {
       <Suspense
         fallback={
           <div role="status" className="mapError surface">
-            Loading map…
+            {t("Loading map…")}
           </div>
         }
       >
@@ -220,11 +240,11 @@ function App() {
                 } else void loadGrid(analysis);
               }}
             >
-              {gridError}{" "}
-              {gridError.includes("expired") ? "Edit trip" : "Retry"}
+              {message(gridError)}{" "}
+              {t(gridError.includes("expired") ? "Edit trip" : "Retry")}
             </button>
           ) : (
-            "Loading corridor forecast…"
+            t("Loading corridor forecast…")
           )}
         </div>
       )}
@@ -251,7 +271,7 @@ function App() {
         >
           <button
             className="brand"
-            aria-label="Toggle trip panel"
+            aria-label={t("Toggle trip panel")}
             aria-expanded={open}
             onClick={(e) => {
               if (!swiped.current || !e.detail) setOpen(!open);
@@ -262,7 +282,16 @@ function App() {
             {open ? <ChevronDown /> : <ChevronUp />}
           </button>
           <button
-            aria-label={dark ? "Light theme" : "Dark theme"}
+            className="language"
+            lang={ru ? "en" : "ru"}
+            onClick={switchLanguage}
+            title={ru ? "Switch to English" : "Переключить на русский"}
+            aria-label={ru ? "Switch to English" : "Переключить на русский"}
+          >
+            {ru ? "EN" : "RU"}
+          </button>
+          <button
+            aria-label={t(dark ? "Light theme" : "Dark theme")}
             onClick={() => {
               localStorage.setItem("theme", dark ? "light" : "dark");
               setDark(!dark);
@@ -271,16 +300,16 @@ function App() {
             {dark ? <Sun /> : <Moon />}
           </button>
         </header>
-        {busy && <div className="loading" aria-label="Analyzing routes" />}
+        {busy && <div className="loading" aria-label={t("Analyzing routes")} />}
         {draft.demo && (
           <div className="demo">
-            Demo data · Not a live forecast
-            <button onClick={reset}>Exit demo</button>
+            {t("Demo data · Not a live forecast")}
+            <button onClick={reset}>{t("Exit demo")}</button>
           </div>
         )}
         {dirty && (
           <div className="warning" role="status">
-            Results outdated · Analyze again
+            {t("Results outdated · Analyze again")}
           </div>
         )}
         {open && (
@@ -292,7 +321,7 @@ function App() {
                     {input.origin.label} → {input.destination.label}
                   </b>
                   <button
-                    aria-label={editing ? "Hide form" : "Edit trip"}
+                    aria-label={t(editing ? "Hide form" : "Edit trip")}
                     onClick={() => {
                       setEditing(!editing);
                       setPicking("");
@@ -303,8 +332,8 @@ function App() {
                 </div>
                 <small>
                   {local(input.departure_at, input.origin.timezone)} ·{" "}
-                  {input.load_weight_lb.toLocaleString("en-US")} lb ·{" "}
-                  {input.checkpoint_interval_miles} mi
+                  {number(input.load_weight_lb)} {t("lb")} ·{" "}
+                  {miles(input.checkpoint_interval_miles)}
                 </small>
               </div>
             )}
@@ -323,7 +352,7 @@ function App() {
             )}
             {error && (
               <p role="alert" className="warning">
-                {error}
+                {message(error)}
               </p>
             )}
             {analysis && (
@@ -348,7 +377,8 @@ function App() {
         {!draft.demo && (
           <>
             <a href="https://www.tomtom.com/">© TomTom</a> ·{" "}
-            <a href="https://open-meteo.com/">Weather by Open-Meteo</a> ·{" "}
+            <a href="https://open-meteo.com/">{t("Weather by Open-Meteo")}</a>{" "}
+            ·{" "}
           </>
         )}
         <a href="https://openfreemap.org/">OpenFreeMap</a> ·{" "}
@@ -358,4 +388,4 @@ function App() {
     </main>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(<Root />);

@@ -24,8 +24,7 @@ export const palette = {
 };
 export type Risk = keyof typeof palette;
 export const risks = Object.keys(palette) as Risk[];
-export const title = (k: Risk) =>
-  k === "no_travel" ? "No Travel" : k[0].toUpperCase() + k.slice(1);
+
 export type Point = {
   timezone?: string;
   id: number;
@@ -34,6 +33,12 @@ export type Point = {
   eta_utc: string;
   final_risk: Risk;
   reasons: string[];
+  reason_details?: {
+    factor: number;
+    sign?: string;
+    boundary?: number;
+    load_limit?: number | null;
+  }[];
   factor_risks: Risk[];
   weather: {
     wind_mph: number | null;
@@ -64,7 +69,11 @@ export type Analysis = {
   mode: Input["mode"];
   routes: Route[];
   recommended_route_id: string | null;
-  recommendation: { explanation: string };
+  recommendation: {
+    explanation: string;
+    compared_route_id?: string;
+    delta?: number[];
+  };
   warnings: string[];
   applied_input: Input;
   forecast_fetched_at: string | null;
@@ -76,7 +85,7 @@ export type Grid = {
   resolution_miles: number;
   warnings: string[];
 };
-export const layers = ["Risk", "Wind", "Rain", "Snow"];
+export const layers = ["Risk", "Wind", "Rain", "Snow"] as const;
 export const scales = [
   Object.values(palette),
   ["#bdebd9", "#4fcec4", "#218cc1", "#464cb0", "#722987"],
@@ -94,8 +103,8 @@ export function color(v: number | null, l: number) {
     ? palette.unknown
     : scales[l][stops[l].filter((t) => v >= t).length];
 }
-export function local(iso: string, zone?: string | null) {
-  return new Date(iso).toLocaleString("en-US", {
+export function local(iso: string, zone?: string | null, locale = "en-US") {
+  return new Date(iso).toLocaleString(locale, {
     timeZone: zone || "UTC",
     month: "short",
     day: "numeric",

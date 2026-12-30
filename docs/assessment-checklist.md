@@ -13,6 +13,7 @@
 | Clipped 50-mile corridor, separate forecast request | corridor.py, context.py, test_contract after cache.clear | Local pass |
 | 49 frames, 4 layers, controls, no slider fetch | Forecast.tsx, Map.tsx, app.spec.ts, model.test.ts | Local pass |
 | Light/dark, reduced motion and responsive controls | styles.css, app.spec.ts, form.spec.ts, screenshots | Chrome pass, no full WCAG audit |
+| English and Russian language switching | locale.ts, model.test.ts and app.spec.ts cover persistence, language changes and applied state | Chrome and Vitest |
 | Synthetic isolation, edited state, error handling | example.py, main.tsx, app.spec.ts, form.spec.ts | Local pass |
 | Serverless response cap, timeout and cold cache | context.py, weather.py, backend/vercel.json | Cold-cache unit test and production browser pass |
 | Source, CI and deployment | [GitHub](https://github.com/GorozhankinMax/RouteCast), .github/workflows/check.yml, vercel.json per project | [Production verified](https://routecast-web-rho.vercel.app) |

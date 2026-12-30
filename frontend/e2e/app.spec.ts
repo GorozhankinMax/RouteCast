@@ -23,7 +23,7 @@ for (const [width, height] of [
     await expect(page.locator("canvas")).toBeVisible();
     const snap = async (name: string) => {
       await page.waitForTimeout(4200);
-      if (width === 1440 || width === 390)
+      if (process.env.UPDATE_SCREENSHOTS && (width === 1440 || width === 390))
         await page.screenshot({
           path: "../docs/" + name + "-" + width + ".png",
         });
@@ -68,7 +68,33 @@ for (const [width, height] of [
     }
     await slider.press("End");
     await expect(slider).toHaveValue("48");
-    await button("Rain").click();
+    await button("Переключить на русский").click();
+    await expect(page.locator("html")).toHaveAttribute("lang", "ru");
+    await expect(
+      page.getByRole("slider", { name: "Час прогноза" }),
+    ).toHaveValue("48");
+    await button("Дождь").click();
+    if (width < 801)
+      await button("Свернуть или раскрыть панель поездки").click();
+    await expect(page.getByText("Рекомендуем")).toBeVisible();
+    await expect(page.locator(".active .card")).toContainText(
+      width === 1440 ? "Маршрут 1" : "Маршрут 3",
+    );
+    if (width !== 1440)
+      await expect(page.locator(".breakdown")).toContainText(
+        "По сравнению с маршрутом",
+      );
+    await expect(page.locator(".scroll")).toBeVisible();
+    expect(
+      await page
+        .locator(".scroll")
+        .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    ).toBeTruthy();
+    if (width < 801)
+      await button("Свернуть или раскрыть панель поездки").click();
+    await page.screenshot({ path: test.info().outputPath("ru.png") });
+    await button("Switch to English").click();
+    await expect(button("Rain")).toHaveAttribute("aria-pressed", "true");
     await button("Map layers").click();
     await page.getByLabel("Opacity", { exact: true }).press("ArrowLeft");
     await button("Close layers").click();
@@ -94,7 +120,14 @@ for (const [width, height] of [
     await expect(page.getByText(/Results outdated/)).toHaveCount(0);
     await button("Exit demo").click();
     await expect(page.getByLabel("Origin", { exact: true })).toHaveValue("");
+    await page.getByLabel("Load weight").fill("34567");
+    await button("Переключить на русский").click();
+    await expect(page.getByLabel("Вес груза")).toHaveValue("34567");
+    await button("Рассчитать маршруты").click();
+    await expect(page.getByRole("alert")).toContainText("Выберите оба адреса");
     await page.reload();
+    await expect(page.getByText("План поездки")).toBeVisible();
+    await button("Switch to English").click();
     await expect(button("Light theme")).toBeVisible();
     expect(errors).toEqual([]);
   });
