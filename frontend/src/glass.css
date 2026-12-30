@@ -1504,3 +1504,12 @@ main .planner-actions .primary svg {
     display: none;
   }
 }
+
+@media (max-width: 380px) {
+  main .panel:has(form):not(:has(.results)) {
+    max-height: calc(100dvh - 92px);
+  }
+  main .planner-actions .example {
+    min-height: 40px;
+  }
+}
