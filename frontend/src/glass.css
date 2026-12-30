@@ -1423,3 +1423,11 @@ main .results .card:focus-visible {
     transition-timing-function: ease-out;
   }
 }
+main .command-bar .brand-name,
+main .command-bar .rail-chevron svg,
+main .tools button.surface:first-child {
+  color: var(--control-ink);
+}
+main .results article.active {
+  border-radius: 13px;
+}
