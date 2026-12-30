@@ -1,6 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor, wait
 from datetime import UTC, datetime, timedelta
-from math import ceil, isfinite
+from math import ceil, cos, isfinite, radians, sin
 
 from django.core.cache import cache
 
@@ -35,21 +35,38 @@ def parse(data):
         wind, rain, showers, snow = values
         liquid = None if rain is None or showers is None else rain + showers
         result[datetime.fromisoformat(stamp).replace(tzinfo=UTC)] = (wind, liquid, snow)
+        angles = h.get("wind_direction_10m") or []
+        angle = angles[i] if isinstance(angles, list) and i < len(angles) else None
+        if (
+            wind is not None
+            and type(angle) in (float, int)
+            and 0 <= angle <= 360
+            and units.get("wind_direction_10m") == "°"
+        ):
+            # Meteorological bearings point FROM the source. Store east and north.
+            theta = radians(angle)
+            result[datetime.fromisoformat(stamp).replace(tzinfo=UTC)] += (
+                -wind * sin(theta),
+                -wind * cos(theta),
+            )
     return result
 
 
-def at(series, t):
+def at(series, t, vectors=False):
     lower = t.replace(minute=0, second=0, microsecond=0)
     a = series.get(lower, EMPTY)
     if lower == t:
-        return a
+        return a if vectors else a[:3]
     b = series.get(lower + timedelta(hours=1), EMPTY)
     f = (t - lower).total_seconds() / 3600
-    return (
+    values = (
         None if a[0] is None or b[0] is None else a[0] + (b[0] - a[0]) * f,
         b[1],
         b[2],
     )
+    if vectors and len(a) == len(b) == 5:
+        return values + tuple(a[i] + (b[i] - a[i]) * f for i in (3, 4))
+    return values
 
 
 def batch(points, params):
@@ -80,7 +97,7 @@ def batch(points, params):
         return {}
 
 
-def forecast(coords, start, end, demo):
+def forecast(coords, start, end, demo, vectors=False):
     if demo:
         from .example import synthetic
 
@@ -92,14 +109,14 @@ def forecast(coords, start, end, demo):
         now.replace(hour=23, minute=0, second=0, microsecond=0) + timedelta(days=15),
     )
     params = {
-        "hourly": ",".join(FIELDS),
+        "hourly": ",".join((*FIELDS, "wind_direction_10m")),
         "timezone": "GMT",
         "start_hour": first.strftime("%Y-%m-%dT%H:00"),
         "end_hour": last.strftime("%Y-%m-%dT%H:00"),
     }
 
     def key(p):
-        return f"wx:{first.timestamp()}:{last.timestamp()}:{p[0]:.5f}:{p[1]:.5f}"
+        return f"wx2:{first.timestamp()}:{last.timestamp()}:{p[0]:.5f}:{p[1]:.5f}"
 
     unique = {key(p): p for p in coords}
     stored = cache.get_many(unique)
@@ -116,6 +133,6 @@ def forecast(coords, start, end, demo):
             if values:
                 stored[key(p)] = (values, now)
                 cache.set(key(p), stored[key(p)], 900)
-    return lambda p, t: at(stored.get(key(p), ({}, None))[0], t), min(
+    return lambda p, t: at(stored.get(key(p), ({}, None))[0], t, vectors), min(
         (v[1] for v in stored.values()), default=None
     )

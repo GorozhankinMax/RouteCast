@@ -88,7 +88,7 @@ class Grid(LimitedPost):
     def post(self, request):
         token = validate(schema.Context, request.data)["analysis_id"]
         context = restore(token)
-        key = "grid:" + hashlib.sha256(token.encode()).hexdigest()
+        key = "grid2:" + hashlib.sha256(token.encode()).hexdigest()
         result = cache.get(key)
         if result is None:
             result = corridor(*context)

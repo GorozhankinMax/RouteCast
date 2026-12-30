@@ -1,7 +1,8 @@
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { MapProps } from "./Map";
-import { color, palette, type Point } from "./model";
+import { createField } from "./field";
+import { palette, type Point } from "./model";
 
 export function mount2D(
   host: HTMLElement,
@@ -23,9 +24,25 @@ export function mount2D(
   tiles.once("tileerror", () =>
     console.warn("[RouteCast map]", { kind: "tile", version: "2d" }),
   );
-  const weather = L.layerGroup().addTo(map);
+
   const routes = L.layerGroup().addTo(map);
-  let cells: L.GeoJSON[] = [];
+  let field: ReturnType<typeof createField> | undefined;
+  function place() {
+    if (!field) return;
+    const [nw, , se] = field.corners;
+    const a = map.latLngToLayerPoint([nw[1], nw[0]]),
+      b = map.latLngToLayerPoint([se[1], se[0]]);
+    L.DomUtil.setPosition(field.canvas, a);
+    field.canvas.style.width = b.x - a.x + "px";
+    field.canvas.style.height = b.y - a.y + "px";
+  }
+  map.on("zoom viewreset moveend", place);
+  function release() {
+    field?.destroy();
+    field?.canvas.remove();
+    field = undefined;
+    initial.clock.current = null;
+  }
   let props = initial;
   let previous: MapProps | undefined;
   const fit = () => {
@@ -35,14 +52,18 @@ export function mount2D(
     const bounds = a
       ? L.geoJSON(a.routes.map((r) => r.geometry)).getBounds()
       : L.latLngBounds([25, -124.7], [49, -67]);
-    map.fitBounds(bounds, {
+    const animate =
+      !!a && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const move = animate ? map.flyToBounds.bind(map) : map.fitBounds.bind(map);
+    move(bounds, {
       paddingTopLeft: mobile ? [24, 80] : [425, 88],
       paddingBottomRight: [
-        mobile ? 27 : 90,
-        Math.min(y * 0.47, mobile ? (a ? 210 : 90) : a ? 170 : 55),
+        mobile ? (a && y < 760 ? 71 : 27) : 90,
+        Math.min(y * 0.57, mobile ? (a ? 285 : 475) : a ? 170 : 55),
       ],
       maxZoom: 14,
-      animate: false,
+      animate,
+      duration: 0.64,
     });
   };
   map.on("click", ({ latlng }) => {
@@ -57,29 +78,24 @@ export function mount2D(
     host.style.cursor = p.picking ? "crosshair" : "";
     const newGrid = old?.grid !== p.grid;
     if (newGrid) {
-      weather.clearLayers();
-      cells =
-        p.grid?.cells.map((c) =>
-          L.geoJSON(c.geometry, {
-            interactive: false,
-            style: { stroke: false, className: "weather-cell" },
-          })
-            .addTo(weather)
-            .bringToBack(),
-        ) ?? [];
+      release();
+      if (p.grid?.rules) {
+        field = createField(p.grid, () => {});
+        p.clock.current = field.render;
+        map.getPanes().overlayPane.prepend(field.canvas);
+        place();
+      }
     }
     if (
-      newGrid ||
-      old?.layer !== p.layer ||
-      old?.hour !== p.hour ||
-      old?.opacity !== p.opacity
+      field &&
+      (newGrid ||
+        old?.layer !== p.layer ||
+        old.hour !== p.hour ||
+        old.flow !== p.flow ||
+        old.opacity !== p.opacity)
     ) {
-      p.grid?.cells.forEach((c, i) =>
-        cells[i].setStyle({
-          fillColor: color(c.frames[p.hour][p.layer], p.layer),
-          fillOpacity: p.opacity / 100,
-        }),
-      );
+      field.canvas.style.opacity = String(p.opacity / 100);
+      field.update(p);
     }
     if (
       old &&
@@ -100,7 +116,7 @@ export function mount2D(
       L.geoJSON(r.geometry, {
         interactive,
         style: {
-          weight: 6,
+          weight: 4,
           color: p.dark ? "#9ca8b6" : "#677586",
           className: "alternative",
         },
@@ -110,34 +126,90 @@ export function mount2D(
     }
     L.geoJSON(current.geometry, {
       interactive: false,
-      style: { color: edge, weight: 10 },
+      style: { color: edge, weight: 9 },
     }).addTo(routes);
     for (const s of current.segments)
       L.geoJSON(s.geometry, {
         interactive: false,
-        style: { weight: 6, color: palette[s.risk] },
+        style: { weight: 5, color: palette[s.risk] },
       }).addTo(routes);
+    if (
+      !matchMedia("(prefers-reduced-motion: reduce)").matches &&
+      old?.analysis !== p.analysis
+    ) {
+      const paths = host.querySelectorAll<SVGPathElement>(
+        "path:not(.alternative)",
+      );
+      paths.forEach((path, i) => {
+        const length = path.getTotalLength();
+        path.animate(
+          [
+            { strokeDasharray: String(length), strokeDashoffset: length },
+            { strokeDasharray: String(length), strokeDashoffset: 0 },
+          ],
+          {
+            duration: i === 0 ? 550 : 140,
+            delay: i === 0 ? 0 : (450 * i) / paths.length,
+            fill: "backwards",
+          },
+        );
+      });
+    }
+    if (
+      old?.analysis === p.analysis &&
+      old?.id !== p.id &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      host
+        .querySelectorAll(".leaflet-overlay-pane path:not(.alternative)")
+        .forEach((el) =>
+          el.animate([{ opacity: 0.55 }, { opacity: 1 }], {
+            duration: 190,
+            easing: "ease-out",
+          }),
+        );
+    }
     current.checkpoints.forEach((c, i) => {
       const end = !i || i === current.checkpoints.length - 1;
       if (!end && !p.points) return;
       const [lng, lat] = c.coordinates;
       const marker = L.circleMarker([lat, lng], {
         interactive,
-        radius: end ? 8 : 5,
+        radius: end ? 7 : 4,
         color: edge,
         weight: 2.5,
         fillColor: palette[c.final_risk],
         fillOpacity: 1,
         className: "checkpoint",
       }).addTo(routes);
-      if (end)
+      if (end) {
         marker.bindTooltip(i ? "B" : "A", {
           permanent: true,
           direction: "top",
           offset: [0, -6],
           className: "endpoint",
         });
-      else marker.bindTooltip(() => tooltip(c));
+        marker.on("mouseover", () => {
+          const el = document.createElement("span");
+          el.textContent = tooltip(c);
+          marker.setTooltipContent(el);
+        });
+        marker.on("mouseout", () => marker.setTooltipContent(i ? "B" : "A"));
+      } else
+        marker.bindTooltip(() => {
+          const node = document.createElement("span");
+          node.textContent = tooltip(c);
+          return node;
+        });
+      if (
+        old?.analysis !== p.analysis &&
+        !matchMedia("(prefers-reduced-motion: reduce)").matches
+      )
+        marker.getElement()?.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: 180,
+          delay: 480,
+          fill: "backwards",
+        });
       marker.on("click", () => props.onPoint(c));
     });
   }
@@ -148,6 +220,7 @@ export function mount2D(
     zoomIn: () => map.zoomIn(),
     zoomOut: () => map.zoomOut(),
     remove() {
+      release();
       resize.disconnect();
       map.remove();
     },

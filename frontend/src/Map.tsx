@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import maplibre, { type GeoJSONSource, type Map as GLMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Plus, Minus, Scan, Layers, MapPin } from "lucide-react";
-import { color, palette, type Analysis, type Grid, type Point } from "./model";
+import { createField } from "./field";
+import { palette, type Analysis, type Grid, type Point } from "./model";
 import type { Feature, FeatureCollection } from "geojson";
 
 export type MapProps = {
@@ -12,6 +13,8 @@ export type MapProps = {
   grid?: Grid;
   layer: number;
   hour: number;
+  flow: boolean;
+  clock: React.RefObject<((hour: number) => void) | null>;
   opacity: number;
   dark: boolean;
   points: boolean;
@@ -59,41 +62,34 @@ function fit(map: GLMap, a?: Analysis, animate = true) {
   else bounds.extend([-124.7, 25]).extend([-67, 49]);
   const { clientWidth: w, clientHeight: h } = map.getContainer();
   const mobile = w <= 800;
-  const bottom = mobile ? (a ? 210 : 90) : a ? 170 : 55;
+  const bottom = mobile ? (a ? 285 : 475) : a ? 170 : 55;
   map.fitBounds(bounds, {
     padding: {
       left: mobile ? 24 : 425,
-      right: mobile ? 27 : 90,
+      right: mobile ? (a && h < 760 ? 71 : 27) : 90,
       top: mobile ? 80 : 88,
-      bottom: Math.min(bottom, h * 0.47),
+      bottom: Math.min(bottom, h * 0.57),
     },
-    duration: animate ? 450 : 0,
+    duration:
+      animate && !matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? 720
+        : 0,
     maxZoom: 14,
   });
 }
 function setup(m: GLMap, dark: boolean) {
   if (!dark && m.getLayer("water"))
     m.setPaintProperty("water", "fill-color", "#acd5e6");
-  for (const id of ["cells", "others", "selected", "stops"])
+  for (const id of ["others", "selected", "stops"])
     m.addSource(id, {
       type: "geojson",
       data: { type: "FeatureCollection", features: [] },
       tolerance: 0.15,
     });
-  m.addLayer({
-    id: "grid",
-    type: "fill",
-    source: "cells",
-    paint: {
-      "fill-color": ["coalesce", ["feature-state", "shade"], "#87949f"],
-      "fill-opacity": 0,
-      "fill-antialias": false,
-    },
-  });
   for (const [id, source, width, paint] of [
-    ["alt", "others", 6, dark ? "#9ca8b6" : "#677586"],
-    ["outline", "selected", 10, dark ? "#18252b" : "#ffffff"],
-    ["road", "selected", 6, ""],
+    ["alt", "others", 4, dark ? "#9ca8b6" : "#677586"],
+    ["outline", "selected", 9, dark ? "#18252b" : "#ffffff"],
+    ["road", "selected", 5, ""],
   ] as const) {
     m.addLayer({
       id,
@@ -108,7 +104,7 @@ function setup(m: GLMap, dark: boolean) {
     type: "circle",
     source: "stops",
     paint: {
-      "circle-radius": ["case", ["get", "end"], 8, 5],
+      "circle-radius": ["case", ["get", "end"], 7, 4],
       "circle-color": ["get", "color"],
       "circle-stroke-width": 2.5,
       "circle-stroke-color": dark ? "#101416" : "#fff",
@@ -138,7 +134,7 @@ function data(m: GLMap, id: string, features: Feature[]) {
   m.getSource<GeoJSONSource>(id)?.setData(collection);
 }
 export default function TripMap(props: MapProps) {
-  const { t, title, miles } = useLocale();
+  const { t, title, miles, local, number, ru } = useLocale();
   const { analysis, id, dark, points, picking, grid, layer, hour, opacity } =
     props;
   const container = useRef<HTMLDivElement>(null);
@@ -149,10 +145,47 @@ export default function TripMap(props: MapProps) {
   const label = useRef(
     (c: Point) => miles(c.distance_miles) + " · " + title(c.final_risk),
   );
-  label.current = (c) => miles(c.distance_miles) + " · " + title(c.final_risk);
+  label.current = (c) => {
+    const values = [
+      c.weather.wind_mph,
+      c.weather.rain_in_per_hour,
+      c.weather.snow_in_per_hour,
+    ];
+    const reason = ru
+      ? c.reason_details
+          ?.map(
+            (d) =>
+              [t("Wind"), t("Rain"), t("Snow")][d.factor] +
+              " " +
+              (d.sign ?? "") +
+              " " +
+              (d.boundary === undefined ? t("Unknown") : number(d.boundary)) +
+              (d.load_limit
+                ? " · > " + number(d.load_limit) + " " + t("lb")
+                : ""),
+          )
+          .join(", ") || t("All factors below moderate thresholds")
+      : c.reasons.join(", ");
+    return [
+      miles(c.distance_miles) + " · " + title(c.final_risk),
+      t("ETA") + " " + local(c.eta_utc, c.timezone),
+      values
+        .map(
+          (v, i) =>
+            [t("Wind"), t("Rain"), t("Snow")][i] +
+            " " +
+            (v == null
+              ? "—"
+              : number(v, i ? 3 : 1) + " " + t(i ? "in/h" : "mph")),
+        )
+        .join(" · "),
+      reason,
+    ].join("\n");
+  };
   useEffect(() => {
     raster.current?.update(props);
   });
+  const field = useRef<ReturnType<typeof createField> | null>(null);
   const current = useRef(props);
   current.current = props;
   const [ready, setReady] = useState(0);
@@ -160,6 +193,7 @@ export default function TripMap(props: MapProps) {
   const [retry, setRetry] = useState(0);
   const last = useRef(dark);
   const waitingForStyle = useRef(true);
+  const selected = useRef("");
   const fitted = useRef<Analysis | undefined>(undefined);
   useEffect(() => {
     const host = container.current!;
@@ -343,6 +377,7 @@ export default function TripMap(props: MapProps) {
     if (!m) return;
     m.getCanvas().setAttribute("aria-label", t("Trip map"));
     m.getCanvas().style.cursor = picking ? "crosshair" : "";
+    const entering = !!analysis && fitted.current !== analysis;
     if (fitted.current !== analysis) {
       fit(m, analysis);
       fitted.current = analysis;
@@ -360,15 +395,22 @@ export default function TripMap(props: MapProps) {
           properties: { route: item.id },
         })) || [],
     );
-    data(
-      m,
-      "selected",
+    const segments: Feature[] =
       r?.segments.map((s) => ({
         type: "Feature",
         geometry: s.geometry,
         properties: { route: id, color: palette[s.risk] },
-      })) || [],
-    );
+      })) || [];
+    const motion = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reveal = entering && motion;
+    const changing = motion && !entering && selected.current !== id && !!r;
+    selected.current = id;
+    if (changing) {
+      m.setPaintProperty("road", "line-opacity-transition", { duration: 0 });
+      m.setPaintProperty("road", "line-opacity", 0.58);
+    } else m.setPaintProperty("road", "line-opacity", 1);
+    if (!reveal) data(m, "selected", segments);
+    else data(m, "selected", []);
     data(
       m,
       "stops",
@@ -386,36 +428,115 @@ export default function TripMap(props: MapProps) {
         }))
         .filter((c) => points || c.properties.end) || [],
     );
+    let raf = 0;
+    const start = performance.now();
+    let lastStep = -1;
+    function trace(now: number) {
+      if (!m || m !== ref.current || !m.getSource("selected")) return;
+      const step = Math.max(0, Math.min(24, Math.floor((now - start) / 26)));
+      if (step !== lastStep) {
+        lastStep = step;
+        const pos = (step * segments.length) / 24;
+        const visible = segments.slice(0, Math.floor(pos));
+        const edge = segments[visible.length];
+        if (edge?.geometry.type === "LineString") {
+          const coords = edge.geometry.coordinates;
+          const part = coords.slice(
+            0,
+            1 + Math.ceil((pos % 1) * (coords.length - 1)),
+          );
+          if (part.length > 1)
+            visible.push({
+              ...edge,
+              geometry: { type: "LineString", coordinates: part },
+            });
+        }
+        data(m, "selected", visible);
+      }
+      if (step < 24) raf = requestAnimationFrame(trace);
+    }
+    for (const prop of ["circle-opacity", "circle-stroke-opacity"] as const) {
+      m.setPaintProperty("points", prop + "-transition", {
+        duration: reveal ? 220 : 0,
+      });
+      m.setPaintProperty("points", prop, reveal ? 0 : 1);
+    }
+    if (changing) {
+      const finish = setTimeout(() => {
+        if (ref.current === m && m.getLayer("road")) {
+          m.setPaintProperty("road", "line-opacity-transition", {
+            duration: 170,
+          });
+          m.setPaintProperty("road", "line-opacity", 1);
+        }
+      }, 45);
+      return () => clearTimeout(finish);
+    }
+    if (!reveal) return;
+    raf = requestAnimationFrame(trace);
+    const timer = setTimeout(() => {
+      if (ref.current === m && m.getLayer("points")) {
+        m.setPaintProperty("points", "circle-opacity", 1);
+        m.setPaintProperty("points", "circle-stroke-opacity", 1);
+      }
+    }, 430);
+    return () => {
+      clearTimeout(timer);
+      cancelAnimationFrame(raf);
+    };
   }, [ready, analysis, id, points, picking, title, miles]);
   useEffect(() => {
     const m = ref.current;
-    if (m?.getSource("cells"))
-      data(
-        m,
-        "cells",
-        grid?.cells.map((c) => ({
-          type: "Feature",
-          id: c.id,
-          geometry: c.geometry,
-          properties: {},
-        })) || [],
-      );
-  }, [ready, grid]);
-  useEffect(() => {
-    const m = ref.current;
-    if (!m?.getSource("cells")) return;
-    grid?.cells.forEach((c) =>
-      m.setFeatureState(
-        { source: "cells", id: c.id },
-        { shade: color(c.frames[hour][layer], layer) },
-      ),
+    if (!m || !m.getLayer("alt")) return;
+    if (m.getLayer("grid")) m.removeLayer("grid");
+    if (m.getSource("field")) m.removeSource("field");
+    if (!grid || !grid.rules) return;
+    const weather = createField(grid, () => {
+      if (ref.current !== m) return;
+      const source = m.getSource<maplibre.CanvasSource>("field");
+      if (source) {
+        source.play();
+        source.pause();
+      }
+    });
+    field.current = weather;
+    props.clock.current = weather.render;
+    m.addSource("field", {
+      type: "canvas",
+      canvas: weather.canvas,
+      coordinates: weather.corners,
+      animate: false,
+    });
+    m.addLayer(
+      {
+        id: "grid",
+        type: "raster",
+        source: "field",
+        paint: {
+          "raster-opacity": 0,
+          "raster-fade-duration": 0,
+          "raster-opacity-transition": {
+            duration: matchMedia("(prefers-reduced-motion: reduce)").matches
+              ? 0
+              : 240,
+          },
+        },
+      },
+      "alt",
     );
-  }, [ready, grid, hour, layer]);
+    return () => {
+      props.clock.current = null;
+      field.current = null;
+      weather.destroy();
+    };
+  }, [grid, ready, error, props.clock]);
   useEffect(() => {
     const m = ref.current;
-    if (m?.getLayer("grid"))
-      m.setPaintProperty("grid", "fill-opacity", opacity / 100);
-  }, [ready, opacity]);
+    if (!m?.getLayer("grid")) return;
+    if (m.getPaintProperty("grid", "raster-opacity") !== opacity / 100)
+      m.setPaintProperty("grid", "raster-opacity", opacity / 100);
+    field.current?.update({ layer, hour, opacity, flow: props.flow });
+  }, [ready, error, grid, layer, hour, opacity, props.flow]);
   return (
     <>
       <div

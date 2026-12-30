@@ -98,19 +98,16 @@ test("WebGL blocked: 2D map renders routes, checkpoints and forecast", async ({
     await expect(page.locator(canvas)).toHaveCount(0);
     await expect(page.locator("[data-map-error]")).toHaveCount(0);
     await analyze(page);
-    await page.locator(".card").first().click();
+    await page.locator(".card").filter({ hasText: "Route 1" }).click();
     await expect(page.locator(".active .card")).toContainText("Route 1");
     await button(page, "Toggle trip panel").click();
     await expect(page.locator(".alternative")).toHaveCount(2);
-    const cells = page.locator(".weather-cell");
-    await expect(cells.first()).toBeAttached();
+    const field = page.locator("canvas.forecast-field");
     const shades = () =>
-      cells.evaluateAll((paths) =>
-        paths.map((path) => path.getAttribute("fill")),
-      );
+      field.evaluate((el: HTMLCanvasElement) => el.toDataURL());
     const before = await shades();
     await page.getByLabel("Forecast hour").press("End");
-    await expect.poll(shades).not.toEqual(before);
+    await expect.poll(async () => (await shades()) !== before).toBe(true);
     await page.locator(".checkpoint").first().click({ timeout: 5000 });
     await expect(page.getByLabel("Checkpoint details")).toBeVisible();
     await button(page, "Close details").click();
@@ -147,7 +144,7 @@ test.describe("faults", () => {
     });
     await expect(page.locator('[data-map-error="context"]')).toBeVisible();
     await page.getByLabel("Forecast hour").press("End");
-    await page.locator(".card").first().click();
+    await page.locator(".card").filter({ hasText: "Route 1" }).click();
     await page.evaluate(() =>
       (window as Window & { restore: () => void }).restore(),
     );

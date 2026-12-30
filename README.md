@@ -4,9 +4,9 @@ Compare US truck routes by the weather expected **when the truck reaches each ch
 
 [Open RouteCast](https://routecast-web-rho.vercel.app) · [API health](https://routecast-api-two.vercel.app/api/health/) · [Source](https://github.com/GorozhankinMax/RouteCast) · [Architecture and API](ARCHITECTURE.md) · [Code map](CODE_MAP.md) · [Verification](docs/assessment-checklist.md) · [Walkthrough outline](docs/loom-script.md)
 
-![RouteCast showing three illustrative Chicago–Detroit routes and a corridor forecast](docs/trip-1440.png)
+![RouteCast showing three illustrative Chicago–Detroit routes and a corridor forecast](docs/after-trip-desktop.png)
 
-[Empty planner](docs/planner-1440.png) · [Dark desktop](docs/dark-1440.png) · [Mobile](docs/trip-390.png) · [Dark mobile](docs/dark-390.png)
+[Empty planner](docs/after-desktop.png) · [Dark desktop](docs/after-dark-desktop.png) · [Mobile](docs/after-trip-mobile.png) · [Dark mobile](docs/after-dark-mobile.png)
 
 ## Run locally
 
@@ -35,7 +35,7 @@ Choose **RU** or **EN** beside the theme button. English is the default. Changin
 1. Select both US addresses from the suggestions or use the locator buttons to pick map positions. Scheduled departures use the origin's local time. Re-enter ambiguous or nonexistent daylight-saving times. Depart now reads the clock at submission.
 2. Enter cargo pounds and choose 10, 25 or 50 miles. Select **Analyze routes**. Edits mark existing results outdated until the next successful analysis.
 3. Compare travel time, local ETA, modeled delay, risk miles and coverage. Select a line or card. Click a colored point or open the keyboard-accessible checkpoint list. On phones, tap the brand or swipe the panel header to reveal the map.
-4. Scrub or play the 49 hourly frames. Choose Risk, Wind, Rain or Snow. The layer button controls visibility, checkpoint dots and opacity. Timeline changes leave trip ETAs, applied weight and ranking intact. Reanalyze to change departure.
+4. Scrub or play the 49 hourly frames. Choose Risk, Wind, Rain or Snow. The layer button controls visibility, checkpoint dots and opacity. On Wind, toggle **Wind flow** when direction data is available. The example has no wind direction. The field interpolates the displayed sample spacing and hourly values without increasing forecast resolution. Timeline changes leave trip ETAs, applied weight and ranking intact. Reanalyze to change departure.
 
 ## Decision rules
 
@@ -93,5 +93,5 @@ Redeploy after changing variables. Verify GET /api/health/ on the API domain, th
 
 - [TomTom Routing](https://docs.tomtom.com/routing-api/documentation/tomtom-maps/v1/calculate-route) and Orbis geocoding supply live road geometry and addresses. Availability of alternatives varies. The truck model uses available traffic and restrictions. Cargo alone cannot specify truck gross weight, axle loads or dimensions. The app omits HOS, rest stops, hazmat and vehicle-specific compliance. Check [TomTom pricing](https://docs.tomtom.com/pricing) and your account entitlements.
 - [Open-Meteo](https://open-meteo.com/en/docs) supplies modeled hourly weather, converted to US units and classified here. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The [free API terms](https://open-meteo.com/en/terms) are for non-commercial use only. Forecast uncertainty, provider outages and limited horizons can reduce coverage. Keep the public demo low volume.
-- When WebGL is unavailable, the browser loads [Leaflet](https://leafletjs.com/) on demand. The 2D view uses SVG for the same route and weather data with standard OpenStreetMap raster tiles. Keep attribution visible and follow the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/). Public tiles are best-effort and intended here for interactive assessment use.
+- When WebGL is unavailable, the browser loads [Leaflet](https://leafletjs.com/) on demand. The 2D view uses SVG routes and the same Canvas weather field with standard OpenStreetMap raster tiles. Keep attribution visible and follow the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/). Public tiles are best-effort and intended here for interactive assessment use.
 - [MapLibre GL JS](https://maplibre.org/maplibre-gl-js/docs/) renders [OpenFreeMap](https://openfreemap.org/), [OpenMapTiles](https://openmaptiles.org/) and [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Coordinates use [tzfpy](https://pypi.org/project/tzfpy/) for approximate time zones. Check local time near zone boundaries. The UI uses [Geist](docs/Geist-LICENSE.txt) and Lucide.

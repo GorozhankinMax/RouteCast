@@ -45,7 +45,7 @@ with webdriver.Safari(service=Service("/usr/bin/safaridriver")) as driver:
         print("Safari map rendered", version)
         elements('[aria-label="Fit routes"]')[0].click()
         assert not elements("[data-map-error]")
-    elements("article summary")[0].click()
+    elements("article .stops summary")[0].click()
     elements("details button")[0].click()
     wait.until(lambda _: elements('[aria-label="Checkpoint details"]'))
     print("Checkpoint details opened")

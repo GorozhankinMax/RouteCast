@@ -6,7 +6,7 @@ import shapely as sh
 from pyproj import CRS, Transformer
 
 from .geometry import MILE
-from .risk import evaluate
+from .risk import display_rules, evaluate
 from .weather import forecast
 
 
@@ -57,19 +57,22 @@ def corridor(lines, trip, end):
     load = trip["load_weight_lb"]
     start = trip["departure_at"]
     stamps = [start + timedelta(hours=i) for i in range(49)]
-    lookup, fetched = forecast([c["coordinates"] for c in cells], start, end, demo)
+    lookup, fetched = forecast(
+        [c["coordinates"] for c in cells], start, end, demo, vectors=True
+    )
     known = 0
     for cell in cells:
         frames = []
         for t in stamps:
             values = lookup(cell["coordinates"], t)
-            risk, _, _ = evaluate(values, load)
-            known += None not in values
-            frames.append([risk, *[None if v is None else round(v, 5) for v in values]])
+            risk, _, _ = evaluate(values[:3], load)
+            known += None not in values[:3]
+            frames.append([risk, *values[:3], *[round(v, 3) for v in values[3:]]])
         cell["frames"] = frames
     coverage = known / (49 * len(cells))
     return {
         "cells": cells,
+        "rules": display_rules(load),
         "timestamps": stamps,
         "load_weight_lb": load,
         "coverage": coverage,

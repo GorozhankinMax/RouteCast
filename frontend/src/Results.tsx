@@ -7,7 +7,7 @@ import {
   type Analysis,
   type Point,
 } from "./model";
-import { Legend } from "./Forecast";
+
 export function Details({
   point: c,
   load,
@@ -146,129 +146,146 @@ export function Results({
         </p>
       ))}
       {!best && <p className="warning">{explain()}</p>}
-      {data.routes.map((r) => {
-        const active = r.id === id;
-        const pct = percentages(r);
-        return (
-          <article key={r.id} className={active ? "active" : ""}>
-            <button
-              className="card"
-              aria-pressed={active}
-              onClick={() => select(r.id)}
-            >
-              <div className="row">
-                <b>
-                  {t("Route")} {r.id}{" "}
-                  <span>{r.labels.slice(0, 2).join(" · ")}</span>
-                </b>
-                <strong>{duration(r.duration_seconds)}</strong>
-              </div>
-              <div className="row">
-                <span>{miles(r.distance_miles)}</span>
-                <span>
-                  {t("ETA")}{" "}
-                  {local(
-                    r.eta_end_utc,
-                    data.applied_input.destination.timezone,
-                  )}
-                </span>
-              </div>
-              <div className="bar">
-                {risks.map((k, i) => (
-                  <span
-                    key={k}
-                    title={title(k) + " " + pct[i] + "%"}
-                    style={{
-                      background: palette[k],
-                      width: (r.risk_miles[k] / r.distance_miles) * 100 + "%",
-                    }}
-                  />
-                ))}
-              </div>
-              <div className="tags">
-                {r.id === best && (
-                  <em>
-                    <ShieldCheck />
-                    {t("Recommended")}
-                  </em>
-                )}
-                {r.duration_seconds === fastest && (
-                  <em>
-                    <Clock3 />
-                    {t(r.eligible ? "Fastest" : "Fastest · excluded")}
-                  </em>
-                )}
-                {!!r.risk_miles.no_travel && <em>{t("No Travel")}</em>}
-                {r.forecast_coverage < 1 && <em>{t("Unknown")}</em>}
-                {!!r.warnings.length && <em>{t("Restrictions")}</em>}
-              </div>
-            </button>
-            {active && (
-              <div className="breakdown">
-                {r.id === best && <p>{explain()}</p>}
-                {r.warnings.map((w, i) => (
-                  <p key={i}>{message(w)}</p>
-                ))}
-                <div className="stats">
+      {[...data.routes]
+        .sort((a, b) => Number(b.id === best) - Number(a.id === best))
+        .map((r) => {
+          const active = r.id === id;
+          const pct = percentages(r);
+          const peak =
+            [...risks].reverse().find((k) => r.risk_miles[k] > 0) ?? "unknown";
+          return (
+            <article key={r.id} className={active ? "active" : ""}>
+              <button
+                className="card"
+                aria-pressed={active}
+                onClick={() => select(r.id)}
+              >
+                <div className="row">
+                  <b>
+                    {t("Route")} {r.id}{" "}
+                    <span>{r.labels.slice(0, 2).join(" · ")}</span>
+                  </b>
+                  <strong>{duration(r.duration_seconds)}</strong>
+                </div>
+                <div className="row">
+                  <span>{miles(r.distance_miles)}</span>
+                  <span>
+                    {t("ETA")}{" "}
+                    {local(
+                      r.eta_end_utc,
+                      data.applied_input.destination.timezone,
+                    )}
+                  </span>
+                </div>
+                <div className="bar">
                   {risks.map((k, i) => (
-                    <span key={k}>
-                      <i style={{ background: palette[k] }} />
-                      {title(k)} <b>{miles(r.risk_miles[k], 1)}</b> · {pct[i]}%
-                    </span>
+                    <span
+                      key={k}
+                      title={title(k) + " " + pct[i] + "%"}
+                      style={{
+                        background: palette[k],
+                        width: (r.risk_miles[k] / r.distance_miles) * 100 + "%",
+                      }}
+                    />
                   ))}
                 </div>
-                <dl>
-                  <div className="row">
-                    <dt>{t("Average risk")}</dt>
-                    <dd>
-                      {r.average_risk == null
-                        ? t("N/A")
-                        : number(r.average_risk, 2)}
-                    </dd>
-                  </div>
-                  <div className="row">
-                    <dt>{t("Free-flow duration")}</dt>
-                    <dd>{duration(r.base_duration_seconds)}</dd>
-                  </div>
-                  <div className="row">
-                    <dt>{t("Est. traffic delay")}</dt>
-                    <dd>{duration(r.estimated_traffic_delay_seconds)}</dd>
-                  </div>
-                  <div className="row">
-                    <dt>
-                      {t("ETA")} ·{" "}
-                      {t(
-                        r.eta_quality === "spans"
-                          ? "Traffic model"
-                          : "Approximate",
-                      )}
-                    </dt>
-                    <dd>
-                      {number(r.forecast_coverage * 100, 1)}% {t("coverage")}
-                    </dd>
-                  </div>
-                </dl>
-                <details>
-                  <summary>
-                    {t("Checkpoints")} ({r.checkpoints.length})
-                  </summary>
-                  {r.checkpoints.map((c) => (
-                    <button
-                      key={c.id}
-                      className="row w-full"
-                      onClick={() => inspect(c)}
-                    >
-                      {miles(c.distance_miles, 1)} · {title(c.final_risk)}
-                      <small>{local(c.eta_utc, c.timezone)}</small>
-                    </button>
+                <div className="tags">
+                  {r.eligible && (
+                    <em className="peak">
+                      <i style={{ background: palette[peak] }} />
+                      {ru ? "Макс. риск" : "Peak risk"} · {title(peak)}
+                    </em>
+                  )}
+                  {r.id === best && (
+                    <em>
+                      <ShieldCheck />
+                      {t("Recommended")}
+                    </em>
+                  )}
+                  {r.duration_seconds === fastest && (
+                    <em>
+                      <Clock3 />
+                      {t(r.eligible ? "Fastest" : "Fastest · excluded")}
+                    </em>
+                  )}
+                  {!!r.risk_miles.no_travel && <em>{t("No Travel")}</em>}
+                  {r.forecast_coverage < 1 && <em>{t("Unknown")}</em>}
+                  {!!r.warnings.length && <em>{t("Restrictions")}</em>}
+                </div>
+              </button>
+              {active && (
+                <div className="breakdown">
+                  {r.id === best && <p>{explain()}</p>}
+                  {r.warnings.map((w, i) => (
+                    <p key={i}>{message(w)}</p>
                   ))}
-                </details>
-              </div>
-            )}
-          </article>
-        );
-      })}
-      <Legend />
+                  <details className="metrics">
+                    <summary>{t("Route details")}</summary>
+                    <div className="stats">
+                      {risks.map((k, i) =>
+                        !r.risk_miles[k] ? null : (
+                          <span key={k}>
+                            <i style={{ background: palette[k] }} />
+                            {title(k)} <b>{miles(r.risk_miles[k], 1)}</b> ·{" "}
+                            {pct[i]}%
+                          </span>
+                        ),
+                      )}
+                    </div>
+                    <dl>
+                      <div className="row">
+                        <dt>{t("Average risk")}</dt>
+                        <dd>
+                          {r.average_risk == null
+                            ? t("N/A")
+                            : number(r.average_risk, 2)}
+                        </dd>
+                      </div>
+                      <div className="row">
+                        <dt>{t("Free-flow duration")}</dt>
+                        <dd>{duration(r.base_duration_seconds)}</dd>
+                      </div>
+                      <div className="row">
+                        <dt>{t("Est. traffic delay")}</dt>
+                        <dd>{duration(r.estimated_traffic_delay_seconds)}</dd>
+                      </div>
+                      <div className="row">
+                        <dt>
+                          {t("ETA")} ·{" "}
+                          {t(
+                            r.eta_quality === "spans"
+                              ? "Traffic model"
+                              : "Approximate",
+                          )}
+                        </dt>
+                        <dd>
+                          {number(r.forecast_coverage * 100, 1)}%{" "}
+                          {t("coverage")}
+                        </dd>
+                      </div>
+                    </dl>
+                  </details>
+                  <details className="stops">
+                    <summary>
+                      {t("Checkpoints")} ({r.checkpoints.length})
+                    </summary>
+                    {r.checkpoints.map((c) => (
+                      <button
+                        key={c.id}
+                        className="row w-full"
+                        onClick={() => inspect(c)}
+                      >
+                        {miles(c.distance_miles, 1)} · {title(c.final_risk)}
+                        <small>{local(c.eta_utc, c.timezone)}</small>
+                      </button>
+                    ))}
+                  </details>
+                </div>
+              )}
+            </article>
+          );
+        })}
+
       <small>
         {data.mode === "demo"
           ? t("Illustrative scenario")

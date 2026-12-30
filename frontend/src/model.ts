@@ -79,7 +79,13 @@ export type Analysis = {
   forecast_fetched_at: string | null;
 };
 export type Grid = {
-  cells: { id: number; geometry: Geometry; frames: (number | null)[][] }[];
+  rules: [number, number, number][][];
+  cells: {
+    coordinates: [number, number];
+    id: number;
+    geometry: Geometry;
+    frames: (number | null)[][];
+  }[];
   timestamps: string[];
   coverage: number;
   resolution_miles: number;

@@ -53,3 +53,16 @@ The banner exposes the same category in `data-map-error`.
 - `context` means the browser lost an existing context. MapLibre can restore it automatically. Retry replaces the instance if restoration stalls.
 - `network` means the style request could not reach the service or was blocked by the browser. `style` indicates a failed style response, validation or layer setup. Check HTTP status when present. `init` covers other constructor failures.
 - `tile` and `resource` are console diagnostics only. A missing tile can leave a local gap. It should not disable the entire map.
+
+## Atmospheric Glass verification
+
+| Scenario | Before | After |
+| --- | --- | --- |
+| Desktop planner | [Original](before-desktop.png) | [Glass](after-desktop.png) |
+| Desktop results | [Original](before-trip-desktop.png) | [Glass](after-trip-desktop.png) |
+| Mobile planner | [Original](before-mobile.png) | [Glass](after-mobile.png) |
+| Mobile results | [Original](before-trip-mobile.png) | [Glass](after-trip-mobile.png) |
+
+[Live wind](after-wind.png) uses real provider data. The demo remains illustrative. Verify optional flow only on Wind. Seek to +48, play from zero, pan, zoom and compare traffic estimates. Check the API request count after the corridor response. Basemap resource requests during navigation are expected. Verify that route IDs and selected checkpoint times stay unchanged across forecast changes. Use `npm run test:map` for WebGL and fallback coverage.
+
+Local Chrome 160 on Windows used Intel WebGL 2.0. The Chicago–Detroit check used TomTom via the public Django backend and the changed local corridor handler with real Open-Meteo data. The test received 164 positions, verified movement in a stationary crop and counted zero additional RouteCast API calls during layer changes, playback, pan, zoom and timeline navigation. One 3.25-second foreground sample during playback with wind enabled averaged 86 requestAnimationFrame callbacks per second with a 28 ms maximum interval. This measures callback cadence, not presented GPU frames. Numerical field updates are capped near 30 Hz. Streamlines target up to 60 Hz with adaptive particle count.

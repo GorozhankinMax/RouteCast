@@ -17,6 +17,7 @@ import {
   type Place,
 } from "./model";
 import "./styles.css";
+import "./glass.css";
 const mobile = () => window.matchMedia("(max-width:800px)").matches;
 import { LanguageContext, type Language } from "./locale";
 function Root() {
@@ -43,9 +44,11 @@ function App({ switchLanguage }: { switchLanguage: () => void }) {
   const [draft, setDraft] = useState(empty);
   const [analysis, setAnalysis] = useState<Analysis>();
   const [grid, setGrid] = useState<Grid>();
+  const clock = useRef<((hour: number) => void) | null>(null);
+  const [flow, setFlow] = useState(false);
   const [hour, setHour] = useState(0),
     [layer, setLayer] = useState(0),
-    [opacity, setOpacity] = useState(70);
+    [opacity, setOpacity] = useState(63);
   const [points, setPoints] = useState(true),
     [visible, setVisible] = useState(true),
     [show, setShow] = useState(false);
@@ -71,6 +74,50 @@ function App({ switchLanguage }: { switchLanguage: () => void }) {
   const startY = useRef(0),
     scroll = useRef<HTMLDivElement>(null);
   const input = analysis?.applied_input;
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const node = panel.current!;
+    let previous = node.offsetHeight;
+    let motion: Animation | undefined;
+    const observer = new ResizeObserver(() => {
+      const next = node.offsetHeight;
+      if (
+        previous !== next &&
+        !matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
+        const delta = next - previous;
+        motion?.cancel();
+        motion = mobile()
+          ? node.animate(
+              [
+                { transform: "translateY(" + delta + "px)" },
+                {
+                  transform: "translateY(" + -delta * 0.028 + "px)",
+                  offset: 0.78,
+                },
+                { transform: "translateY(0)" },
+              ],
+              { duration: 340, easing: "cubic-bezier(.22,.74,.28,1)" },
+            )
+          : node.animate(
+              [
+                {
+                  clipPath:
+                    "inset(0 0 " + Math.max(0, delta) + "px 0 round 26px)",
+                },
+                { clipPath: "inset(0 0 0 0 round 26px)" },
+              ],
+              { duration: 290, easing: "cubic-bezier(.2,.8,.2,1)" },
+            );
+      }
+      previous = next;
+    });
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+      motion?.cancel();
+    };
+  }, []);
   useEffect(() => {
     function escape(e: KeyboardEvent) {
       if (e.key === "Escape") {
@@ -201,6 +248,8 @@ function App({ switchLanguage }: { switchLanguage: () => void }) {
             grid,
             layer,
             hour,
+            flow,
+            clock,
             dark,
             points,
             picking,
@@ -221,6 +270,9 @@ function App({ switchLanguage }: { switchLanguage: () => void }) {
           {...{
             hour,
             setHour,
+            flow,
+            setFlow,
+            clock,
             layer,
             setLayer,
             grid,
@@ -257,6 +309,7 @@ function App({ switchLanguage }: { switchLanguage: () => void }) {
         </div>
       )}
       <section
+        ref={panel}
         className={
           "surface panel " +
           (!open ? "closed " : "") +

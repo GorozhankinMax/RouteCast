@@ -15,7 +15,10 @@
 | frontend/src/locale.ts | English and Russian UI, localized messages, time and units |
 | frontend/src/model.ts | Shared contracts, time conversion, units and presentation helpers |
 | frontend/src/Planner.tsx | Address selection, schedules and validated submission |
-| frontend/src/Map.tsx | Single WebGL map, route selection and grid feature states |
+| frontend/src/field.ts | Geographic raster mask, numerical interpolation, forecast frame cache and vector flow |
+| frontend/src/map2d.ts | Leaflet fallback sharing the raster renderer |
+| frontend/src/glass.css | Floating surfaces, timeline ruler and responsive panel layouts |
+| frontend/src/Map.tsx | WebGL map, route selection, canvas source and renderer lifecycle |
 | frontend/src/Forecast.tsx | Playback, layers, legends and controls |
 | frontend/src/Results.tsx | Comparison cards, checkpoint list and details |
 | frontend/src/styles.css | Tailwind entry, responsive and theme rules |

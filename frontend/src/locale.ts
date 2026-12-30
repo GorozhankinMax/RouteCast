@@ -41,6 +41,10 @@ const translations = {
   "Weather by Open-Meteo": "Погода от Open-Meteo",
   "WebGL unavailable. Using the 2D map.":
     "WebGL недоступен. Используется двумерная карта.",
+  "Wind flow": "Потоки ветра",
+  "Wind direction unavailable": "Направление ветра недоступно",
+  "Interpolated forecast": "Прогноз с интерполяцией",
+  "Route details": "Подробности маршрута",
   "Trip map": "Карта маршрутов",
   "WebGL is unavailable. Enable graphics acceleration or try another browser.":
     "WebGL недоступен. Включите аппаратное ускорение или откройте сайт в другом браузере.",
@@ -126,8 +130,8 @@ const translations = {
     "Прогноз неполный. Повторите расчёт или выберите более ранний выезд.",
   "Routes with provider warnings are excluded.":
     "Маршруты с предупреждениями сервиса исключены из рекомендаций.",
-  "Incomplete grid. Gray cells indicate missing values.":
-    "Прогноз неполный. Серым отмечены ячейки без данных.",
+  "Incomplete grid. Gray areas indicate missing values.":
+    "Прогноз неполный. Серым отмечены области без данных.",
   "Invalid or expired analysis. Analyze routes again.":
     "Срок действия расчёта истёк. Пересчитайте маршруты.",
   "Corridor weather unavailable. Retry later.":

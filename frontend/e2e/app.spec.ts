@@ -103,8 +103,8 @@ for (const [width, height] of [
     await button("Pause").click();
     expect(calls).toBe(count);
     if (width < 801) await button("Toggle trip panel").click();
-    await page.locator(".card").first().click();
-    await page.locator("article summary").click();
+    await page.locator(".card").filter({ hasText: "Route 1" }).click();
+    await page.locator("article .stops summary").click();
     await page.locator("details button").nth(3).click();
     await expect(page.getByLabel("Checkpoint details")).toBeVisible();
     await button("Close details").click();

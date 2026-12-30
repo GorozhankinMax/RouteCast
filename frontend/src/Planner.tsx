@@ -6,10 +6,7 @@ import {
   CircleDot,
   MapPin,
   LocateFixed,
-  Route,
   ArrowRight,
-  FlaskConical,
-  Weight,
   Clock3,
 } from "lucide-react";
 import { api, departure, type Place, type Input } from "./model";
@@ -255,7 +252,7 @@ export function Planner({
           </button>
         )}
       </div>
-      <div>
+      <div className="departure">
         <label>{t("Departure")}</label>
         <div className="tabs">
           {(["Depart now", "Schedule"] as const).map((l, i) => (
@@ -285,10 +282,9 @@ export function Planner({
           </small>
         )}
       </div>
-      <div>
+      <div className="weight">
         <label htmlFor="weight">{t("Load weight")}</label>
         <div className="field">
-          <Weight />
           <input
             type="number"
             step="any"
@@ -302,7 +298,7 @@ export function Planner({
           <span>{t("lb")}</span>
         </div>
       </div>
-      <div>
+      <div className="interval">
         <label>{t("Checkpoint interval")}</label>
         <div className="tabs">
           {[10, 25, 50].map((n) => (
@@ -323,7 +319,6 @@ export function Planner({
         </p>
       )}
       <button className="primary" disabled={busy}>
-        <Route />
         {t(busy ? "Analyzing…" : "Analyze routes")}
         <ArrowRight />
       </button>
@@ -342,7 +337,6 @@ export function Planner({
             });
           }}
         >
-          <FlaskConical />
           {t("Try an example")}
         </button>
       )}

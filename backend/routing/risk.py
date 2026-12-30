@@ -49,6 +49,24 @@ def evaluate(values, load, *, details=None):
     return worst(levels), levels, reasons or ["All factors below moderate thresholds"]
 
 
+def display_rules(load):
+    """Export the exact per-factor decision steps for interpolated pixels."""
+    from math import inf, nextafter
+
+    rules = []
+    for i, thresholds in enumerate(LIMITS):
+        steps = []
+        for threshold in thresholds:
+            values = [0, 0, 0]
+            values[i] = threshold
+            exact = evaluate(values, load)[0]
+            values[i] = nextafter(threshold, inf)
+            above = evaluate(values, load)[0]
+            steps.append((threshold, exact, above))
+        rules.append(steps)
+    return rules
+
+
 def name(level):
     return NAMES[-1 if level is None else level]
 
