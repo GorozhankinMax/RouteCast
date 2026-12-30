@@ -50,6 +50,18 @@ class Context(Strict):
     analysis_id = s.CharField(max_length=240000)
 
 
+class WeatherBounds(Strict):
+    west = Number(min_value=-180, max_value=180)
+    east = Number(min_value=-180, max_value=180)
+    south = Number(min_value=-80, max_value=80)
+    north = Number(min_value=-80, max_value=80)
+
+    def validate(self, data):
+        if data["east"] - data["west"] < 0.001 or data["north"] - data["south"] < 0.001:
+            raise s.ValidationError("Choose a larger forecast area.")
+        return data
+
+
 class Trip(Strict):
     mode = s.ChoiceField(choices=["live", "demo"], default="live")
     origin = Place(required=False)

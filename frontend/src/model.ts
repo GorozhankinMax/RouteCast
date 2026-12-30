@@ -79,6 +79,12 @@ export type Analysis = {
   forecast_fetched_at: string | null;
 };
 export const forecastHalfWidthMiles = 25;
+export type WeatherBounds = {
+  west: number;
+  east: number;
+  south: number;
+  north: number;
+};
 export type Grid = {
   rules: [number, number, number][][];
   cells: {

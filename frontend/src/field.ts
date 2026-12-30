@@ -131,7 +131,7 @@ export type FieldState = {
   opacity: number;
   flow: boolean;
 };
-export function createField(grid: Grid, refresh: () => void) {
+export function createField(grid: Grid, refresh: () => void, areaMode = false) {
   const { cells } = grid;
   const rings = cells.flatMap((c) =>
     c.geometry.type === "Polygon"
@@ -254,7 +254,8 @@ export function createField(grid: Grid, refresh: () => void) {
     inside.push(p);
     offsets.push(indices.length);
     pixels[4 * p + 3] =
-      valid[4 * p + 3] * smoothstep(clamp(distance[p] / feather));
+      valid[4 * p + 3] *
+      (areaMode ? 1 : smoothstep(clamp(distance[p] / feather)));
   }
   // The trip geometry stays fixed. Pack source samples once so the hot
   // loop never traverses JSON or allocates per pixel during playback.
@@ -326,8 +327,9 @@ export function createField(grid: Grid, refresh: () => void) {
     for (let i = 0; i < inside.length; i++) {
       const j = i * 5,
         p = inside[i] * 4;
+      const value = l ? mix(a[j + l - 1], b[j + l - 1], t) : NaN;
       const c = l
-        ? shade(mix(a[j + l - 1], b[j + l - 1], t), l)
+        ? shade(value, l)
         : hazardColor(
             mix(a[j], b[j], t),
             mix(a[j + 1], b[j + 1], t),
@@ -338,6 +340,11 @@ export function createField(grid: Grid, refresh: () => void) {
       pixels[p] = c >> 16;
       pixels[p + 1] = (c >> 8) & 255;
       pixels[p + 2] = c & 255;
+      if (areaMode)
+        pixels[p + 3] =
+          l >= 2 && Number.isFinite(value)
+            ? 255 * Math.sqrt(clamp(value / stops[l][0]))
+            : 255;
     }
     paint.putImageData(image, 0, 0);
     if (!raf) draw(0);

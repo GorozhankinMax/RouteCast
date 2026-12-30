@@ -13,6 +13,7 @@ import Forecast from "./Forecast";
 import {
   api,
   type Grid,
+  type WeatherBounds,
   type Analysis,
   type Input,
   type Point,
@@ -47,6 +48,14 @@ function App({ switchLanguage }: { switchLanguage: () => void }) {
   const [draft, setDraft] = useState(empty);
   const [analysis, setAnalysis] = useState<Analysis>();
   const [grid, setGrid] = useState<Grid>();
+  const [areaMode, setAreaMode] = useState(false);
+  const [areaGrid, setAreaGrid] = useState<Grid>();
+  const [areaLayer, setAreaLayer] = useState(1);
+  const [areaHour, setAreaHour] = useState(0);
+  const [areaLoading, setAreaLoading] = useState(false);
+  const [areaError, setAreaError] = useState("");
+  const areaRequest = useRef<AbortController | null>(null);
+  const boundsRef = useRef<(() => WeatherBounds | undefined) | null>(null);
   const clock = useRef<((hour: number) => void) | null>(null);
   const [hour, setHour] = useState(0),
     [layer, setLayer] = useState(0),
@@ -132,6 +141,7 @@ function App({ switchLanguage }: { switchLanguage: () => void }) {
     return () => {
       request.current?.abort();
       weather.current?.abort();
+      areaRequest.current?.abort();
       window.removeEventListener("keydown", escape);
     };
   }, []);
@@ -154,6 +164,46 @@ function App({ switchLanguage }: { switchLanguage: () => void }) {
     setShow(false);
     setOpen(true);
     setPicking("");
+  }
+  async function loadArea() {
+    const current = boundsRef.current?.();
+    if (!current) return;
+    const c = new AbortController();
+    areaRequest.current?.abort();
+    areaRequest.current = c;
+    setAreaLoading(true);
+    setAreaError("");
+    try {
+      const g = await api<Grid>("weather/area/", c.signal, {
+        west: Math.max(-180, current.west),
+        east: Math.min(180, current.east),
+        south: Math.max(-80, current.south),
+        north: Math.min(80, current.north),
+      });
+      if (!c.signal.aborted) {
+        setAreaGrid(g);
+        setAreaHour(0);
+      }
+    } catch (e) {
+      if (!c.signal.aborted) setAreaError((e as Error).message);
+    } finally {
+      if (!c.signal.aborted) setAreaLoading(false);
+    }
+  }
+  function toggleArea() {
+    setShow(false);
+    setPoint(undefined);
+    setPicking("");
+    if (areaMode) {
+      areaRequest.current?.abort();
+      setAreaMode(false);
+      return;
+    }
+    setAreaGrid(undefined);
+    setAreaLayer(layer || 1);
+    setAreaHour(0);
+    setAreaMode(true);
+    void loadArea();
   }
   async function loadGrid(a: Analysis) {
     weather.current?.abort();
@@ -234,7 +284,7 @@ function App({ switchLanguage }: { switchLanguage: () => void }) {
     setPicking("");
   }
   return (
-    <main className={dark ? "dark" : ""}>
+    <main className={(dark ? "dark " : "") + (areaMode ? "area-mode" : "")}>
       <Suspense
         fallback={
           <div role="status" className="mapError surface">
@@ -247,9 +297,12 @@ function App({ switchLanguage }: { switchLanguage: () => void }) {
           {...{
             analysis,
             id: chosen,
-            grid,
-            layer,
-            hour,
+            areaMode,
+            onAreaMode: toggleArea,
+            boundsRef,
+            grid: areaMode ? areaGrid : grid,
+            layer: areaMode ? areaLayer : layer,
+            hour: areaMode ? areaHour : hour,
             clock,
             dark,
             onTheme: () => {
@@ -260,7 +313,7 @@ function App({ switchLanguage }: { switchLanguage: () => void }) {
             onSatellite: () => setSatellite(!satellite),
             points,
             picking,
-            opacity: visible ? opacity : 0,
+            opacity: areaMode || visible ? opacity : 0,
             onPick: pick,
             onSelect: select,
             onPoint: inspect,
@@ -272,7 +325,43 @@ function App({ switchLanguage }: { switchLanguage: () => void }) {
           }}
         />
       </Suspense>
-      {analysis && grid && !picking && (
+      {areaMode && (
+        <div className="area-heading surface">
+          <h2>{t("Area forecast")}</h2>
+          <button onClick={loadArea} disabled={areaLoading}>
+            {t("Update area")}
+          </button>
+          <button aria-label={t("Close area forecast")} onClick={toggleArea}>
+            <X />
+          </button>
+          {(areaLoading || areaError) && (
+            <small role="status">
+              {areaLoading ? t("Loading area forecast…") : message(areaError)}
+            </small>
+          )}
+        </div>
+      )}
+      {areaMode && areaGrid && (
+        <Forecast
+          key="area"
+          areaMode
+          hour={areaHour}
+          setHour={setAreaHour}
+          layer={areaLayer}
+          setLayer={setAreaLayer}
+          grid={areaGrid}
+          clock={clock}
+          opacity={opacity}
+          setOpacity={setOpacity}
+          visible={true}
+          setVisible={() => {}}
+          show={show}
+          setShow={setShow}
+          points={false}
+          setPoints={() => {}}
+        />
+      )}
+      {!areaMode && analysis && grid && !picking && (
         <Forecast
           {...{
             hour,
@@ -293,7 +382,7 @@ function App({ switchLanguage }: { switchLanguage: () => void }) {
           }}
         />
       )}
-      {analysis && !grid && !picking && (
+      {!areaMode && analysis && !grid && !picking && (
         <div role="status" className="surface gridstatus">
           {gridError ? (
             <button
@@ -315,6 +404,7 @@ function App({ switchLanguage }: { switchLanguage: () => void }) {
       )}
       <section
         ref={panel}
+        hidden={areaMode}
         className={
           "surface panel " +
           (!open ? "closed " : "") +
@@ -379,11 +469,25 @@ function App({ switchLanguage }: { switchLanguage: () => void }) {
             <div className="scroll" ref={scroll}>
               {analysis && input && (
                 <div className="trip">
-                  <div className="row">
-                    <b>
-                      {input.origin.label} → {input.destination.label}
-                    </b>
+                  <div className="trip-endpoints">
+                    <div className="trip-address">
+                      <small>{t("Origin")}</small>
+                      <p>{input.origin.label}</p>
+                    </div>
                     <button
+                      className="trip-reset"
+                      aria-label={t("Clear route")}
+                      title={t("Clear route")}
+                      onClick={reset}
+                    >
+                      <X />
+                    </button>
+                    <div className="trip-address">
+                      <small>{t("Destination")}</small>
+                      <p>{input.destination.label}</p>
+                    </div>
+                    <button
+                      className="trip-edit"
                       aria-label={t(editing ? "Hide form" : "Edit trip")}
                       onClick={() => {
                         setEditing(!editing);

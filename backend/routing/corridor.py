@@ -1,5 +1,6 @@
 import os
 from datetime import timedelta
+from math import asinh, atan, cos, degrees, radians, sinh, tan
 
 import numpy as np
 import shapely as sh
@@ -53,6 +54,10 @@ def grid(lines):
 
 def corridor(lines, trip, end):
     cells, step = grid(lines)
+    return forecast_grid(cells, step, trip, end)
+
+
+def forecast_grid(cells, step, trip, end):
     demo = trip["mode"] == "demo"
     load = trip["load_weight_lb"]
     start = trip["departure_at"]
@@ -83,3 +88,32 @@ def corridor(lines, trip, end):
         if coverage == 1
         else ["Incomplete grid. Gray cells indicate missing values."],
     }
+
+
+def area_forecast(bounds, start):
+    """Sample at most 40 points on a regular grid in Web Mercator."""
+    west, east = bounds["west"], bounds["east"]
+    bottom = asinh(tan(radians(bounds["south"])))
+    top = asinh(tan(radians(bounds["north"])))
+    cols, rows = 8, 5
+    xstep, ystep = (east - west) / cols, (top - bottom) / rows
+
+    def lat(y):
+        return degrees(atan(sinh(y)))
+
+    cells = []
+    for row in range(rows):
+        for col in range(cols):
+            x, y = west + col * xstep, bottom + row * ystep
+            cells.append(
+                {
+                    "id": len(cells),
+                    "coordinates": (x + xstep / 2, lat(y + ystep / 2)),
+                    "geometry": sh.geometry.mapping(
+                        sh.box(x, lat(y), x + xstep, lat(y + ystep))
+                    ),
+                }
+            )
+    step = 69 * max(xstep, degrees(ystep)) * cos(radians(lat((bottom + top) / 2)))
+    trip = {"mode": "live", "load_weight_lb": 0, "departure_at": start}
+    return forecast_grid(cells, step, trip, start + timedelta(hours=48))

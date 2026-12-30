@@ -99,7 +99,7 @@ export function mount2D(
     if (newGrid) {
       release();
       if (p.grid?.rules) {
-        field = createField(p.grid, () => {});
+        field = createField(p.grid, () => {}, p.areaMode);
         p.clock.current = field.render;
         map.getPanes().overlayPane.prepend(field.canvas);
         place();
@@ -118,6 +118,7 @@ export function mount2D(
     if (
       old &&
       old.analysis === p.analysis &&
+      old.areaMode === p.areaMode &&
       old.id === p.id &&
       old.points === p.points &&
       old.dark === p.dark &&
@@ -127,6 +128,7 @@ export function mount2D(
     )
       return;
     routes.clearLayers();
+    if (p.areaMode) return;
     const current = p.analysis?.routes.find((r) => r.id === p.id);
     if (!current) return;
     const interactive = !p.picking;
@@ -238,6 +240,7 @@ export function mount2D(
     update,
     fit,
     zoomIn: () => map.zoomIn(),
+    getBounds: () => map.getBounds(),
     zoomOut: () => map.zoomOut(),
     remove() {
       release();

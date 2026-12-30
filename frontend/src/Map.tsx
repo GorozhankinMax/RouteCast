@@ -9,16 +9,26 @@ import {
   Layers,
   MapPin,
   Satellite,
+  CloudSun,
   Moon,
   Sun,
 } from "lucide-react";
 import { satelliteTiles, satelliteMaxZoom } from "./basemap";
 import { createField } from "./field";
-import { palette, type Analysis, type Grid, type Point } from "./model";
+import {
+  palette,
+  type Analysis,
+  type Grid,
+  type Point,
+  type WeatherBounds,
+} from "./model";
 import type { Feature, FeatureCollection } from "geojson";
 
 export type MapProps = {
   analysis?: Analysis;
+  areaMode: boolean;
+  onAreaMode: () => void;
+  boundsRef: React.RefObject<(() => WeatherBounds | undefined) | null>;
   id: string;
   grid?: Grid;
   layer: number;
@@ -216,6 +226,23 @@ export default function TripMap(props: MapProps) {
     raster.current?.update(props);
   });
   const field = useRef<ReturnType<typeof createField> | null>(null);
+  useEffect(() => {
+    const boundsRef = props.boundsRef;
+    boundsRef.current = () => {
+      const bounds = raster.current?.getBounds() ?? ref.current?.getBounds();
+      return (
+        bounds && {
+          west: bounds.getWest(),
+          south: bounds.getSouth(),
+          east: bounds.getEast(),
+          north: bounds.getNorth(),
+        }
+      );
+    };
+    return () => {
+      boundsRef.current = null;
+    };
+  }, [props.boundsRef]);
   const current = useRef(props);
   current.current = props;
   const [ready, setReady] = useState(0);
@@ -417,12 +444,13 @@ export default function TripMap(props: MapProps) {
       fitted.current = analysis;
     }
     if (!m.getSource("stops")) return;
-    const r = analysis?.routes.find((item) => item.id === id);
+    const routes = props.areaMode ? [] : analysis?.routes;
+    const r = routes?.find((item) => item.id === id);
     data(
       m,
       "others",
-      analysis?.routes
-        .filter((item) => item !== r)
+      routes
+        ?.filter((item) => item !== r)
         .map((item) => ({
           type: "Feature",
           geometry: item.geometry,
@@ -518,21 +546,25 @@ export default function TripMap(props: MapProps) {
       clearTimeout(timer);
       cancelAnimationFrame(raf);
     };
-  }, [ready, analysis, id, points, picking, title, miles]);
+  }, [ready, analysis, id, points, picking, title, miles, props.areaMode]);
   useEffect(() => {
     const m = ref.current;
     if (!m || !m.getLayer("alt")) return;
     if (m.getLayer("grid")) m.removeLayer("grid");
     if (m.getSource("field")) m.removeSource("field");
     if (!grid || !grid.rules) return;
-    const weather = createField(grid, () => {
-      if (ref.current !== m) return;
-      const source = m.getSource<maplibre.CanvasSource>("field");
-      if (source) {
-        source.play();
-        source.pause();
-      }
-    });
+    const weather = createField(
+      grid,
+      () => {
+        if (ref.current !== m) return;
+        const source = m.getSource<maplibre.CanvasSource>("field");
+        if (source) {
+          source.play();
+          source.pause();
+        }
+      },
+      props.areaMode,
+    );
     field.current = weather;
     props.clock.current = weather.render;
     m.addSource("field", {
@@ -564,7 +596,7 @@ export default function TripMap(props: MapProps) {
       field.current = null;
       weather.destroy();
     };
-  }, [grid, ready, error, props.clock]);
+  }, [grid, ready, error, props.clock, props.areaMode]);
   useEffect(() => {
     const m = ref.current;
     if (!m?.getLayer("grid")) return;
@@ -620,6 +652,15 @@ export default function TripMap(props: MapProps) {
         >
           <Satellite />
         </button>
+        <button
+          className="surface"
+          aria-label={t("Area forecast")}
+          title={t("Area forecast")}
+          aria-pressed={props.areaMode}
+          onClick={props.onAreaMode}
+        >
+          <CloudSun />
+        </button>
         {grid && !picking && (
           <button
             aria-label={t("Map layers")}
@@ -645,6 +686,7 @@ export default function TripMap(props: MapProps) {
         </div>
         <button
           aria-label={t("Fit routes")}
+          hidden={props.areaMode}
           className="surface"
           onClick={() =>
             raster.current

@@ -37,7 +37,12 @@ REST_FRAMEWORK = {
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.ScopedRateThrottle"],
-    "DEFAULT_THROTTLE_RATES": {"search": "45/min", "trip": "8/min", "grid": "10/min"},
+    "DEFAULT_THROTTLE_RATES": {
+        "search": "45/min",
+        "trip": "8/min",
+        "grid": "10/min",
+        "area_weather": "6/min",
+    },
     "EXCEPTION_HANDLER": "routing.errors.handler",
 }
 CACHES = {

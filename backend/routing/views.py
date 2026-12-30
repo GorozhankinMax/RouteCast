@@ -1,5 +1,5 @@
 import hashlib
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 from django.core.cache import cache
 from django.urls import path
@@ -9,7 +9,7 @@ from rest_framework.views import APIView
 from . import providers
 from . import serializers as schema
 from .context import bounded, issue, restore
-from .corridor import corridor
+from .corridor import area_forecast, corridor
 from .errors import Problem
 from .example import example
 from .risk import assess, recommend
@@ -99,6 +99,27 @@ class Grid(LimitedPost):
         return bounded(result)
 
 
+class AreaWeather(LimitedPost):
+    throttle_scope = "area_weather"
+
+    def post(self, request):
+        bounds = validate(schema.WeatherBounds, request.data)
+        start = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
+        key = (
+            "area-weather:"
+            + str(start.timestamp())
+            + ":"
+            + ":".join(f"{value:.5f}" for value in bounds.values())
+        )
+        result = cache.get(key)
+        if result is None:
+            result = area_forecast(bounds, start)
+            if not result["coverage"]:
+                raise Problem("Area forecast unavailable. Retry later.", 503)
+            cache.set(key, result, 300)
+        return bounded(result)
+
+
 class Health(APIView):
     def get(self, request):
         return Response({"status": "ok"})
@@ -110,4 +131,5 @@ urlpatterns = [
     path("api/reverse-geocode/", Geo.as_view(kind=schema.Position)),
     path("api/trips/analyze/", Analyze.as_view()),
     path("api/weather/corridor/", Grid.as_view()),
+    path("api/weather/area/", AreaWeather.as_view()),
 ]

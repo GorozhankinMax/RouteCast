@@ -41,6 +41,7 @@ export function Legend({ layer = 0 }: { layer?: number }) {
   );
 }
 type Props = {
+  areaMode?: boolean;
   clock: React.RefObject<((hour: number) => void) | null>;
   hour: number;
   setHour: (n: number) => void;
@@ -119,22 +120,26 @@ export default function Forecast(p: Props) {
               <X />
             </button>
           </div>
-          <label>
-            {t("Checkpoints")}
-            <input
-              type="checkbox"
-              checked={p.points}
-              onChange={() => p.setPoints(!p.points)}
-            />
-          </label>
-          <label>
-            {t("Forecast overlay")}
-            <input
-              type="checkbox"
-              checked={p.visible}
-              onChange={() => p.setVisible(!p.visible)}
-            />
-          </label>
+          {!p.areaMode && (
+            <>
+              <label>
+                {t("Checkpoints")}
+                <input
+                  type="checkbox"
+                  checked={p.points}
+                  onChange={() => p.setPoints(!p.points)}
+                />
+              </label>
+              <label>
+                {t("Forecast overlay")}
+                <input
+                  type="checkbox"
+                  checked={p.visible}
+                  onChange={() => p.setVisible(!p.visible)}
+                />
+              </label>
+            </>
+          )}
           <label>
             {t("Opacity")} · {p.opacity}%
             <input
@@ -169,18 +174,20 @@ export default function Forecast(p: Props) {
             </b>
           </div>
           <div className="tabs">
-            {layers.map((l, i) => (
-              <button
-                key={t(l)}
-                aria-pressed={i === layer}
-                onClick={() => {
-                  setLayer(i);
-                  p.setVisible(true);
-                }}
-              >
-                {t(l)}
-              </button>
-            ))}
+            {layers.map((l, i) =>
+              p.areaMode && i === 0 ? null : (
+                <button
+                  key={t(l)}
+                  aria-pressed={i === layer}
+                  onClick={() => {
+                    setLayer(i);
+                    p.setVisible(true);
+                  }}
+                >
+                  {t(l)}
+                </button>
+              ),
+            )}
           </div>
         </div>
         <div className="forecast-body">
@@ -243,9 +250,15 @@ export default function Forecast(p: Props) {
         <div className="forecast-key">
           <Legend layer={layer} />
           <div className="resolution" title={t("Interpolated forecast")}>
-            {t("Weather corridor")} ±{forecastHalfWidthMiles}{" "}
-            {ru ? "миль" : "mi"} · {ru ? "шаг" : "spacing"} ≈{" "}
-            {number(grid.resolution_miles, 1)} {ru ? "миль" : "mi"}
+            {p.areaMode
+              ? t("Area forecast")
+              : t("Weather corridor") +
+                " ±" +
+                forecastHalfWidthMiles +
+                " " +
+                (ru ? "миль" : "mi")}{" "}
+            · {ru ? "шаг" : "spacing"} ≈ {number(grid.resolution_miles, 1)}{" "}
+            {ru ? "миль" : "mi"}
           </div>
         </div>
       </section>

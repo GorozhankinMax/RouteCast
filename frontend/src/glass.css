@@ -1663,3 +1663,78 @@ main .panel form .addresses:not(:has(.swap)) {
     opacity: 0;
   }
 }
+.trip-endpoints {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: start;
+  column-gap: 12px;
+  row-gap: 10px;
+}
+.trip-endpoints .trip-address small {
+  margin: 0 0 4px;
+}
+.trip-address p {
+  overflow-wrap: anywhere;
+  font:
+    500 17px/1.28 "Montserrat Variable",
+    "Inter Variable",
+    sans-serif;
+  letter-spacing: -0.02em;
+}
+.trip-edit {
+  align-self: end;
+}
+.area-heading {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 0 8px 0 15px;
+  max-width: min(500px, calc(100% - 88px));
+  z-index: 3;
+}
+.area-heading h2 {
+  font-size: 15px;
+}
+.area-heading small {
+  width: 100%;
+  margin: 0 0 8px;
+}
+.area-heading button {
+  padding: 0 6px;
+  font-size: 12px;
+}
+main.area-mode .panel[hidden],
+main .tools [hidden] {
+  display: none;
+}
+main.area-mode .map-credit {
+  left: 12px;
+}
+main.area-mode .timeline {
+  width: min(580px, calc(100% - 16px));
+  left: 50%;
+  right: auto;
+  bottom: 28px;
+  transform: translateX(-50%);
+}
+@media (max-width: 800px) {
+  .area-heading {
+    top: 40px;
+    left: 8px;
+    gap: 4px;
+    padding-left: 9px;
+  }
+  .area-heading h2 {
+    font-size: 13px;
+  }
+  .trip-address p {
+    font-size: 15px;
+  }
+  main.area-mode .timeline {
+    bottom: max(10px, env(safe-area-inset-bottom));
+  }
+}
