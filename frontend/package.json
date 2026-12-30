@@ -5,7 +5,8 @@
     "test": "vitest run src",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "test:map": "playwright test -c playwright.map.config.ts"
   },
   "type": "module",
   "dependencies": {

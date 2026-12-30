@@ -51,6 +51,13 @@ function App({ switchLanguage }: { switchLanguage: () => void }) {
     [show, setShow] = useState(false);
   const [chosen, setChosen] = useState(""),
     [point, setPoint] = useState<Point>();
+  const [mapUnavailable, setMapUnavailable] = useState(false);
+  useEffect(() => {
+    if (mapUnavailable) {
+      setPicking("");
+      setShow(false);
+    }
+  }, [mapUnavailable]);
   const [picking, setPicking] = useState<"origin" | "destination" | "">("");
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -187,6 +194,7 @@ function App({ switchLanguage }: { switchLanguage: () => void }) {
         }
       >
         <TripMap
+          onUnavailable={setMapUnavailable}
           {...{
             analysis,
             id: chosen,
@@ -339,6 +347,7 @@ function App({ switchLanguage }: { switchLanguage: () => void }) {
             )}
             {editing && (
               <Planner
+                mapUnavailable={mapUnavailable}
                 draft={draft}
                 edit={edit}
                 pick={(f) => {

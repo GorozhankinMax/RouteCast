@@ -20,6 +20,7 @@ type Props = {
   onSelect: (id: string) => void;
   onPoint: (p: Point) => void;
   onControls: () => void;
+  onUnavailable: (value: boolean) => void;
 };
 const style = (dark: boolean) =>
   dark
@@ -27,6 +28,28 @@ const style = (dark: boolean) =>
       "https://tiles.openfreemap.org/styles/dark"
     : import.meta.env.VITE_LIGHT_STYLE ||
       "https://tiles.openfreemap.org/styles/positron";
+const messages = {
+  webgl:
+    "WebGL is unavailable. Enable graphics acceleration or try another browser.",
+  context: "Graphics context lost. Waiting for the browser to restore the map.",
+  network: "Cannot reach the map service. Check your connection.",
+  style: "The map style could not be loaded.",
+  init: "Map initialization failed.",
+} as const;
+type Failure = keyof typeof messages;
+
+// MapLibre registers shared resources before requesting a context. Avoid
+// constructing an instance we cannot remove if the browser blocks WebGL.
+function supportedContext() {
+  const options = { stencil: true, failIfMajorPerformanceCaveat: false };
+  for (const version of ["webgl2", "webgl"] as const) {
+    const gl = document.createElement("canvas").getContext(version, options);
+    if (!gl || !("getExtension" in gl)) continue;
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return version;
+  }
+  return null;
+}
 function fit(map: GLMap, a?: Analysis, animate = true) {
   const bounds = new maplibre.LngLatBounds();
   if (a)
@@ -123,14 +146,33 @@ export default function TripMap(props: Props) {
   const current = useRef(props);
   current.current = props;
   const [ready, setReady] = useState(0);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<Failure | null>(null);
   const [retry, setRetry] = useState(0);
+  const last = useRef(dark);
+  const waitingForStyle = useRef(true);
   const fitted = useRef<Analysis | undefined>(undefined);
   useEffect(() => {
+    const host = container.current!;
     let m: GLMap;
+    let disposed = false;
+    waitingForStyle.current = true;
+    last.current = current.current.dark;
+    let lost = false;
+    let tileWarnings = 0;
+    let version: ReturnType<typeof supportedContext> = null;
+    function fail(kind: Failure, status?: number) {
+      if (disposed) return;
+      console.warn("[RouteCast map]", { kind, version, status });
+      setError(kind);
+    }
     try {
+      version = supportedContext();
+      if (!version) {
+        fail("webgl");
+        return;
+      }
       m = new maplibre.Map({
-        container: container.current!,
+        container: host,
         style: style(current.current.dark),
         center: [-98, 39],
         zoom: 3,
@@ -138,8 +180,15 @@ export default function TripMap(props: Props) {
         dragRotate: false,
         pitchWithRotate: false,
       });
-    } catch {
-      setError(true);
+    } catch (cause) {
+      // A constructor failure can leave a canvas without a Map handle.
+      host.replaceChildren();
+      host.classList.remove("maplibregl-map");
+      fail(
+        !version || (cause instanceof Error && /webgl/i.test(cause.message))
+          ? "webgl"
+          : "init",
+      );
       return;
     }
     ref.current = m;
@@ -162,14 +211,58 @@ export default function TripMap(props: Props) {
       }
     });
     m.on("style.load", () => {
-      setup(m, current.current.dark);
-      setReady((v) => v + 1);
-      setError(false);
+      if (disposed || lost) return;
+      waitingForStyle.current = false;
+      try {
+        // A restored style already contains our sources and layers.
+        if (!m.getSource("stops")) setup(m, current.current.dark);
+        setReady((v) => v + 1);
+        setError(null);
+      } catch {
+        fail("style");
+      }
+    });
+    m.on("webglcontextlost", () => {
+      if (disposed) return;
+      lost = true;
+      ref.current = null;
+      hover.remove();
+      fail("context");
+    });
+    m.on("webglcontextrestored", () => {
+      if (disposed) return;
+      lost = false;
+      ref.current = m;
+
+      // MapLibre restores its style asynchronously, unless it was still loading.
+      if (waitingForStyle.current || last.current !== current.current.dark) {
+        waitingForStyle.current = true;
+        last.current = current.current.dark;
+        m.setStyle(style(last.current), { diff: false });
+      }
     });
     m.on("error", (e) => {
-      if (!m.getSource("stops") || "tile" in e) setError(true);
+      if (disposed || lost) return;
+      const status =
+        "status" in e.error && typeof e.error.status === "number"
+          ? e.error.status
+          : undefined;
+      if ("tile" in e) {
+        if (!tileWarnings++)
+          console.warn("[RouteCast map]", { kind: "tile", status });
+        return;
+      }
+      if (!waitingForStyle.current || "sourceId" in e || "source" in e) {
+        console.warn("[RouteCast map]", { kind: "resource", status });
+        return;
+      }
+      fail(
+        status === 0 || navigator.onLine === false ? "network" : "style",
+        status,
+      );
     });
     m.on("click", (e) => {
+      if (lost || disposed) return;
       const p = current.current;
       if (p.picking) return p.onPick(e.lngLat.lat, e.lngLat.lng);
       if (!m.getLayer("points")) return;
@@ -191,7 +284,8 @@ export default function TripMap(props: Props) {
       } else if (hits.length) p.onSelect(hits[0].properties.route);
     });
     m.on("mousemove", (e) => {
-      if (!m.getLayer("points") || current.current.picking) return;
+      if (lost || disposed || !m.getLayer("points") || current.current.picking)
+        return;
       const hit = m.queryRenderedFeatures(e.point, {
         layers: ["points", "alt", "road"],
       })[0];
@@ -202,14 +296,19 @@ export default function TripMap(props: Props) {
     });
     m.on("mouseout", () => hover.remove());
     return () => {
+      disposed = true;
+      ref.current = null;
       hover.remove();
       m.remove();
-      ref.current = null;
     };
   }, [retry]);
-  const last = useRef(dark);
   useEffect(() => {
-    if (last.current !== dark) {
+    props.onUnavailable(!!error);
+  }, [error, props.onUnavailable]);
+
+  useEffect(() => {
+    if (last.current !== dark && ref.current) {
+      waitingForStyle.current = true;
       last.current = dark;
       ref.current?.setStyle(style(dark), { diff: false });
     }
@@ -295,22 +394,28 @@ export default function TripMap(props: Props) {
   return (
     <>
       <div
+        key={retry}
         className="absolute inset-0"
         ref={container}
         aria-label={t("Trip map")}
       />
       {error && (
-        <button
-          className="mapError surface"
-          onClick={() => {
-            setError(false);
-            setRetry((v) => v + 1);
-          }}
-        >
-          {t("Map unavailable · Retry")}
-        </button>
+        <div className="mapError surface" role="status" data-map-error={error}>
+          <div>
+            {t(messages[error])}
+            <small>{t("You can still calculate and compare routes.")}</small>
+          </div>
+          <button
+            onClick={() => {
+              setError(null);
+              setRetry((v) => v + 1);
+            }}
+          >
+            {t("Retry")}
+          </button>
+        </div>
       )}
-      <div className="tools">
+      <div className="tools" hidden={!!error}>
         {grid && !picking && (
           <button
             aria-label={t("Map layers")}

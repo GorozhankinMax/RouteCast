@@ -34,3 +34,22 @@ Local checks on 2026-12-28 used Python 3.12, Node 24 and Chrome on Windows. Pyte
 The [web app](https://routecast-web-rho.vercel.app) and [Django health endpoint](https://routecast-api-two.vercel.app/api/health/) responded with HTTP 200 on 2026-12-28. Both Vercel projects deployed the same [tested revision](https://github.com/GorozhankinMax/RouteCast/commit/c53f24fa8810bdef763b3577435b1d5e640e4f39). [GitHub Actions](https://github.com/GorozhankinMax/RouteCast/actions/runs/52282957079) passed.
 
 A fresh Chrome session submitted the Chicago to Detroit example as a live trip using both address lookups. The analysis returned three distinct truck routes and 42 checkpoints in total. The first route was recommended in this run. The separate corridor request returned 164 cells with complete coverage for all 49 timestamps. The decoded response bodies were 654,500 and 223,997 bytes respectively. Switching to Wind at +48 h issued no extra API requests. No uncaught browser exceptions occurred.
+
+## Map resilience
+
+From `frontend`, with local Chrome and the README dependencies installed, run
+`npx playwright install chromium firefox webkit` and `npm run test:map`.
+Run separately from `npm run e2e` because both start the same local servers.
+The tests use demo routes and real OpenFreeMap resources. Software rendering
+flags are confined to test browsers. The manual Safari workflow runs against
+the public deployment using SafariDriver on macOS. Playwright WebKit is a
+separate check.
+
+For a failed session, collect the browser version and the first
+`[RouteCast map]` console warning. No address, token or URL is needed.
+The banner exposes the same category in `data-map-error`.
+
+- `webgl` means no usable graphics context. HTTP 200 alone does not establish support. Address search, route comparison and the checkpoint list remain available.
+- `context` means the browser lost an existing context. MapLibre can restore it automatically. Retry replaces the instance if restoration stalls.
+- `network` means the style request could not reach the service or was blocked by the browser. `style` indicates a failed style response, validation or layer setup. Check HTTP status when present. `init` covers other constructor failures.
+- `tile` and `resource` are console diagnostics only. A missing tile can leave a local gap. It should not disable the entire map.

@@ -1,0 +1,16 @@
+name: Safari production smoke test
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  safari:
+    runs-on: macos-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo safaridriver --enable
+          python3 -m venv "$RUNNER_TEMP/safari"
+          source "$RUNNER_TEMP/safari/bin/activate"
+          python -m pip install -q "selenium>=4.20,<5"
+          python frontend/map-tests/safari.py

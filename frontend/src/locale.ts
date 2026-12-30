@@ -40,7 +40,16 @@ const translations = {
   "Edit trip": "Изменить поездку",
   "Weather by Open-Meteo": "Погода от Open-Meteo",
   "Trip map": "Карта маршрутов",
-  "Map unavailable · Retry": "Карта недоступна · Повторить",
+  "WebGL is unavailable. Enable graphics acceleration or try another browser.":
+    "WebGL недоступен. Включите аппаратное ускорение или откройте сайт в другом браузере.",
+  "Graphics context lost. Waiting for the browser to restore the map.":
+    "Потерян графический контекст. Ждём восстановления карты браузером.",
+  "Cannot reach the map service. Check your connection.":
+    "Нет связи с картографическим сервисом. Проверьте подключение.",
+  "The map style could not be loaded.": "Не удалось загрузить стиль карты.",
+  "Map initialization failed.": "Не удалось запустить карту.",
+  "You can still calculate and compare routes.":
+    "Расчёт и сравнение маршрутов по-прежнему доступны.",
   "Map layers": "Слои карты",
   "Zoom in": "Приблизить",
   "Zoom out": "Отдалить",

@@ -54,7 +54,7 @@ function Location({
   name: Field;
   value: Address;
   change: (a: Address) => void;
-  pick: () => void;
+  pick?: () => void;
   locked: boolean;
 }) {
   const { t, message } = useLocale();
@@ -133,7 +133,7 @@ function Location({
             }
           }}
         />
-        {!locked && (
+        {!locked && pick && (
           <button
             type="button"
             aria-label={t(
@@ -183,8 +183,16 @@ type Props = {
   pick: (f: Field) => void;
   run: (v: Partial<Input>) => void;
   busy: boolean;
+  mapUnavailable: boolean;
 };
-export function Planner({ draft: d, edit, pick, run, busy }: Props) {
+export function Planner({
+  draft: d,
+  edit,
+  pick,
+  run,
+  busy,
+  mapUnavailable,
+}: Props) {
   const { t, message, miles } = useLocale();
   const [invalid, setInvalid] = useState("");
   function update(v: Partial<Draft>) {
@@ -230,7 +238,7 @@ export function Planner({ draft: d, edit, pick, run, busy }: Props) {
             name={f}
             value={d[f]}
             change={(a) => update({ [f]: a })}
-            pick={() => pick(f)}
+            pick={mapUnavailable ? undefined : () => pick(f)}
             locked={d.demo}
           />
         ))}
