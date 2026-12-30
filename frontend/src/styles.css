@@ -815,3 +815,23 @@ main .maplibregl-map {
     overflow: auto;
   }
 }
+main .leaflet-container {
+  position: absolute;
+  isolation: isolate;
+  background: var(--soft);
+}
+.dark .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(.83);
+}
+.raster-credit, main:has(.leaflet-container) .vector-credit {
+  display: none;
+}
+main:has(.leaflet-container) .raster-credit {
+  display: inline;
+}
+.leaflet-tooltip.endpoint {
+  background: var(--bg);
+  color: var(--ink);
+  padding: 1px 5px;
+  font-weight: 700;
+}

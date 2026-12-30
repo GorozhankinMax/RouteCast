@@ -49,7 +49,7 @@ For a failed session, collect the browser version and the first
 `[RouteCast map]` console warning. No address, token or URL is needed.
 The banner exposes the same category in `data-map-error`.
 
-- `webgl` means no usable graphics context. HTTP 200 alone does not establish support. Address search, route comparison and the checkpoint list remain available.
+- `webgl` means no usable graphics context. RouteCast automatically loads Leaflet with raster tiles and SVG overlays. The 2D label identifies this mode. The WebGL banner appears only if the fallback cannot start. Address search, route comparison and the checkpoint list remain available.
 - `context` means the browser lost an existing context. MapLibre can restore it automatically. Retry replaces the instance if restoration stalls.
 - `network` means the style request could not reach the service or was blocked by the browser. `style` indicates a failed style response, validation or layer setup. Check HTTP status when present. `init` covers other constructor failures.
 - `tile` and `resource` are console diagnostics only. A missing tile can leave a local gap. It should not disable the entire map.

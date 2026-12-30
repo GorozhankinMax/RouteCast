@@ -19,9 +19,10 @@ with webdriver.Safari(service=Service("/usr/bin/safaridriver")) as driver:
     wait.until(lambda _: len(elements(".card")) == 3)
     wait.until(lambda _: elements('[aria-label="Forecast hour"]'))
     print("Three routes and forecast available")
-    wait.until(lambda _: elements("[data-map-error], .maplibregl-canvas"))
-    if elements('[data-map-error="webgl"]'):
-        print("::warning::Safari has no WebGL on this runner. Testing fallback only.")
+    wait.until(lambda _: elements("[data-map-error], .maplibregl-canvas, .leaflet-container"))
+    if elements(".leaflet-container"):
+        wait.until(lambda _: elements(".leaflet-tile-loaded") and elements(".checkpoint"))
+        print("Safari rendered 2D tiles and route checkpoints")
         assert not elements(".maplibregl-canvas")
     else:
         assert not elements("[data-map-error]"), elements("[data-map-error]")[0].text

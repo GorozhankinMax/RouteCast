@@ -39,6 +39,8 @@ const translations = {
   "Hide form": "Скрыть форму",
   "Edit trip": "Изменить поездку",
   "Weather by Open-Meteo": "Погода от Open-Meteo",
+  "WebGL unavailable. Using the 2D map.":
+    "WebGL недоступен. Используется двумерная карта.",
   "Trip map": "Карта маршрутов",
   "WebGL is unavailable. Enable graphics acceleration or try another browser.":
     "WebGL недоступен. Включите аппаратное ускорение или откройте сайт в другом браузере.",

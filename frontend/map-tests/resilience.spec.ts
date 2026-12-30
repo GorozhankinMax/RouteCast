@@ -82,7 +82,7 @@ for (const { name, engine, channel, args } of [
     }
   });
 }
-test("WebGL blocked: retry leaves no canvas and comparison still works", async ({
+test("WebGL blocked: 2D map renders routes, checkpoints and forecast", async ({
   baseURL,
 }) => {
   const b = await chromium.launch({
@@ -92,18 +92,30 @@ test("WebGL blocked: retry leaves no canvas and comparison still works", async (
   try {
     const page = await b.newPage({ viewport: { width: 390, height: 844 } });
     await page.goto(baseURL!);
-    for (let i = 0; i < 3; i++) {
-      await expect(page.locator('[data-map-error="webgl"]')).toBeVisible();
-      await expect(page.locator(canvas)).toHaveCount(0);
-      await button(page, "Retry").click();
-    }
-    await expect(page.getByText(/WebGL is unavailable/)).toBeVisible();
+    await expect(page.locator(".leaflet-tile-loaded").first()).toBeVisible({
+      timeout: 15000,
+    });
+    await expect(page.locator(canvas)).toHaveCount(0);
+    await expect(page.locator("[data-map-error]")).toHaveCount(0);
     await analyze(page);
     await page.locator(".card").first().click();
     await expect(page.locator(".active .card")).toContainText("Route 1");
-    await page.locator("article summary").click();
-    await page.locator("details button").first().click();
+    await button(page, "Toggle trip panel").click();
+    await expect(page.locator(".alternative")).toHaveCount(2);
+    const cells = page.locator(".weather-cell");
+    await expect(cells.first()).toBeAttached();
+    const shades = () =>
+      cells.evaluateAll((paths) =>
+        paths.map((path) => path.getAttribute("fill")),
+      );
+    const before = await shades();
+    await page.getByLabel("Forecast hour").press("End");
+    await expect.poll(shades).not.toEqual(before);
+    await page.locator(".checkpoint").first().click({ timeout: 5000 });
     await expect(page.getByLabel("Checkpoint details")).toBeVisible();
+    await button(page, "Close details").click();
+    await button(page, "Zoom in").click();
+    await button(page, "Fit routes").click();
   } finally {
     await b.close();
   }

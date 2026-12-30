@@ -6,7 +6,7 @@ import { Plus, Minus, Scan, Layers, MapPin } from "lucide-react";
 import { color, palette, type Analysis, type Grid, type Point } from "./model";
 import type { Feature, FeatureCollection } from "geojson";
 
-type Props = {
+export type MapProps = {
   analysis?: Analysis;
   id: string;
   grid?: Grid;
@@ -137,12 +137,22 @@ function data(m: GLMap, id: string, features: Feature[]) {
   const collection: FeatureCollection = { type: "FeatureCollection", features };
   m.getSource<GeoJSONSource>(id)?.setData(collection);
 }
-export default function TripMap(props: Props) {
+export default function TripMap(props: MapProps) {
   const { t, title, miles } = useLocale();
   const { analysis, id, dark, points, picking, grid, layer, hour, opacity } =
     props;
   const container = useRef<HTMLDivElement>(null);
   const ref = useRef<GLMap | null>(null);
+  const raster = useRef<ReturnType<typeof import("./map2d").mount2D> | null>(
+    null,
+  );
+  const label = useRef(
+    (c: Point) => miles(c.distance_miles) + " · " + title(c.final_risk),
+  );
+  label.current = (c) => miles(c.distance_miles) + " · " + title(c.final_risk);
+  useEffect(() => {
+    raster.current?.update(props);
+  });
   const current = useRef(props);
   current.current = props;
   const [ready, setReady] = useState(0);
@@ -163,13 +173,29 @@ export default function TripMap(props: Props) {
     function fail(kind: Failure, status?: number) {
       if (disposed) return;
       console.warn("[RouteCast map]", { kind, version, status });
+      if (kind === "webgl") {
+        import("./map2d")
+          .then(({ mount2D }) => {
+            if (disposed) return;
+            raster.current = mount2D(host, current.current, (c) =>
+              label.current(c),
+            );
+          })
+          .catch(() => {
+            if (!disposed) setError("webgl");
+          });
+        return () => {
+          disposed = true;
+          raster.current?.remove();
+          raster.current = null;
+        };
+      }
       setError(kind);
     }
     try {
       version = supportedContext();
       if (!version) {
-        fail("webgl");
-        return;
+        return fail("webgl");
       }
       m = new maplibre.Map({
         container: host,
@@ -184,12 +210,11 @@ export default function TripMap(props: Props) {
       // A constructor failure can leave a canvas without a Map handle.
       host.replaceChildren();
       host.classList.remove("maplibregl-map");
-      fail(
+      return fail(
         !version || (cause instanceof Error && /webgl/i.test(cause.message))
           ? "webgl"
           : "init",
       );
-      return;
     }
     ref.current = m;
     fit(m, current.current.analysis, false);
@@ -355,7 +380,7 @@ export default function TripMap(props: Props) {
             end: !i || i === r.checkpoints.length - 1,
             idx: i,
             label: i ? "B" : "A",
-            tooltip: miles(c.distance_miles) + " · " + title(c.final_risk),
+            tooltip: label.current(c),
             color: palette[c.final_risk],
           },
         }))
@@ -428,13 +453,13 @@ export default function TripMap(props: Props) {
         <div className="surface">
           <button
             aria-label={t("Zoom in")}
-            onClick={() => ref.current?.zoomIn()}
+            onClick={() => (raster.current ?? ref.current)?.zoomIn()}
           >
             <Plus />
           </button>
           <button
             aria-label={t("Zoom out")}
-            onClick={() => ref.current?.zoomOut()}
+            onClick={() => (raster.current ?? ref.current)?.zoomOut()}
           >
             <Minus />
           </button>
@@ -442,7 +467,11 @@ export default function TripMap(props: Props) {
         <button
           aria-label={t("Fit routes")}
           className="surface"
-          onClick={() => ref.current && fit(ref.current, analysis)}
+          onClick={() =>
+            raster.current
+              ? raster.current.fit()
+              : ref.current && fit(ref.current, analysis)
+          }
         >
           <Scan />
         </button>

@@ -390,8 +390,16 @@ function App({ switchLanguage }: { switchLanguage: () => void }) {
             ·{" "}
           </>
         )}
-        <a href="https://openfreemap.org/">OpenFreeMap</a> ·{" "}
-        <a href="https://openmaptiles.org/">© OpenMapTiles</a> ·{" "}
+        <span
+          className="raster-credit"
+          title={t("WebGL unavailable. Using the 2D map.")}
+        >
+          2D ·{" "}
+        </span>
+        <span className="vector-credit">
+          <a href="https://openfreemap.org/">OpenFreeMap</a> ·{" "}
+          <a href="https://openmaptiles.org/">© OpenMapTiles</a> ·{" "}
+        </span>
         <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>
       </footer>
     </main>

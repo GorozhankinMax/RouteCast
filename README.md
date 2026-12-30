@@ -63,7 +63,7 @@ npm run build
 npm run e2e
 ```
 
-Playwright starts isolated test servers on ports 5180 and 8010. Local tests use installed Chrome. CI installs Chromium. Basemap tests require WebGL and network access. The optional commands below consume live provider quota. Run them from the repository root with server credentials configured.
+Playwright starts isolated test servers on ports 5180 and 8010. Local tests use installed Chrome. CI installs Chromium. The full map suite requires network access and a WebGL-capable test browser. It also checks the 2D fallback with WebGL disabled. The optional commands below consume live provider quota. Run them from the repository root with server credentials configured.
 
 ```powershell
 .venv/Scripts/python backend/smoke.py
@@ -93,4 +93,5 @@ Redeploy after changing variables. Verify GET /api/health/ on the API domain, th
 
 - [TomTom Routing](https://docs.tomtom.com/routing-api/documentation/tomtom-maps/v1/calculate-route) and Orbis geocoding supply live road geometry and addresses. Availability of alternatives varies. The truck model uses available traffic and restrictions. Cargo alone cannot specify truck gross weight, axle loads or dimensions. The app omits HOS, rest stops, hazmat and vehicle-specific compliance. Check [TomTom pricing](https://docs.tomtom.com/pricing) and your account entitlements.
 - [Open-Meteo](https://open-meteo.com/en/docs) supplies modeled hourly weather, converted to US units and classified here. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The [free API terms](https://open-meteo.com/en/terms) are for non-commercial use only. Forecast uncertainty, provider outages and limited horizons can reduce coverage. Keep the public demo low volume.
+- When WebGL is unavailable, the browser loads [Leaflet](https://leafletjs.com/) on demand. The 2D view uses SVG for the same route and weather data with standard OpenStreetMap raster tiles. Keep attribution visible and follow the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/). Public tiles are best-effort and intended here for interactive assessment use.
 - [MapLibre GL JS](https://maplibre.org/maplibre-gl-js/docs/) renders [OpenFreeMap](https://openfreemap.org/), [OpenMapTiles](https://openmaptiles.org/) and [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Coordinates use [tzfpy](https://pypi.org/project/tzfpy/) for approximate time zones. Check local time near zone boundaries. The UI uses [Geist](docs/Geist-LICENSE.txt) and Lucide.
