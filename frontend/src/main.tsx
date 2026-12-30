@@ -12,6 +12,8 @@ import {
   X,
 } from "lucide-react";
 import "@fontsource-variable/inter";
+import "@fontsource-variable/montserrat";
+import { satelliteCredit, satelliteSource } from "./basemap";
 import { lazy, Suspense } from "react";
 const TripMap = lazy(() => import("./Map"));
 import { empty, filled, Planner } from "./Planner";
@@ -351,7 +353,7 @@ function App({ switchLanguage }: { switchLanguage: () => void }) {
               if (!swiped.current || !e.detail) setOpen(!open);
             }}
           >
-            <img src="/mark.svg" alt="" />
+            <img src="/truck.png" alt="" />
             <span className="brand-name">RouteCast</span>
             <span className="sheet-chevron">
               {open ? <ChevronDown /> : <ChevronUp />}
@@ -459,7 +461,7 @@ function App({ switchLanguage }: { switchLanguage: () => void }) {
       )}
       <footer className="map-credit">
         {satellite ? (
-          <a href="https://www.earthdata.nasa.gov/data/tools/gibs">NASA GIBS</a>
+          <a href={satelliteSource}>© USGS</a>
         ) : (
           <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>
         )}
@@ -481,10 +483,8 @@ function App({ switchLanguage }: { switchLanguage: () => void }) {
             )}
             {satellite && (
               <>
-                <a href="https://www.earthdata.nasa.gov/data/tools/gibs">
-                  NASA GIBS · Blue Marble
-                </a>
-                <span>{t("Regional satellite imagery")}</span>
+                <a href={satelliteSource}>{satelliteCredit}</a>
+                <span>{t("Satellite and aerial imagery")}</span>
               </>
             )}
             {!draft.demo && (

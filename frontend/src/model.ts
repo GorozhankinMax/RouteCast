@@ -78,6 +78,7 @@ export type Analysis = {
   applied_input: Input;
   forecast_fetched_at: string | null;
 };
+export const forecastHalfWidthMiles = 25;
 export type Grid = {
   rules: [number, number, number][][];
   cells: {

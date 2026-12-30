@@ -563,6 +563,13 @@ export default function TripMap(props: MapProps) {
       m.setPaintProperty("grid", "raster-opacity", opacity / 100);
     field.current?.update({ layer, hour, opacity, flow: props.flow });
   }, [ready, error, grid, layer, hour, opacity, props.flow]);
+  useEffect(() => {
+    const m = ref.current;
+    if (!m?.getLayer("road")) return;
+    const weatherFocused = !!grid && opacity > 0 && layer !== 0;
+    m.setPaintProperty("road", "line-width", weatherFocused ? 3.5 : 5);
+    m.setPaintProperty("outline", "line-width", weatherFocused ? 6.5 : 9);
+  }, [ready, grid, opacity, layer]);
   return (
     <>
       <div

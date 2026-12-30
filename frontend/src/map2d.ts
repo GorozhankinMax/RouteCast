@@ -87,6 +87,8 @@ export function mount2D(
   });
   const resize = new ResizeObserver(() => map.invalidateSize());
   resize.observe(host);
+  const weatherFocus = (p: MapProps) =>
+    !!p.grid && p.opacity > 0 && p.layer !== 0;
   function update(p: MapProps) {
     const old = previous;
     previous = props = p;
@@ -121,6 +123,7 @@ export function mount2D(
       old.points === p.points &&
       old.dark === p.dark &&
       old.satellite === p.satellite &&
+      weatherFocus(old) === weatherFocus(p) &&
       old.picking === p.picking
     )
       return;
@@ -144,12 +147,12 @@ export function mount2D(
     }
     L.geoJSON(current.geometry, {
       interactive: false,
-      style: { color: edge, weight: 9 },
+      style: { color: edge, weight: weatherFocus(p) ? 6.5 : 9 },
     }).addTo(routes);
     for (const s of current.segments)
       L.geoJSON(s.geometry, {
         interactive: false,
-        style: { weight: 5, color: palette[s.risk] },
+        style: { weight: weatherFocus(p) ? 3.5 : 5, color: palette[s.risk] },
       }).addTo(routes);
     if (
       !matchMedia("(prefers-reduced-motion: reduce)").matches &&

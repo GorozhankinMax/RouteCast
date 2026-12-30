@@ -1,4 +1,7 @@
-// NASA GIBS Blue Marble is a cloud-free regional mosaic.
+// USGS The National Map combines regional satellite mosaics with US aerial imagery.
 export const satelliteTiles =
-  "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg";
-export const satelliteMaxZoom = 8;
+  "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}";
+export const satelliteMaxZoom = 16;
+export const satelliteCredit = "USDA, USGS The National Map: Orthoimagery";
+export const satelliteSource =
+  "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer";

@@ -1431,3 +1431,76 @@ main .tools button.surface:first-child {
 main .results article.active {
   border-radius: 13px;
 }
+
+/* Neutral glass picks up the basemap color through the backdrop. */
+main {
+  --bg: #f0f0f0;
+  --ink: #242424;
+  --muted: #545454;
+  --accent: #303030;
+  --tint: #e7e7e7;
+  --border: #2223;
+  --soft: #2221;
+  --glass: rgba(248, 248, 248, 0.74);
+  --panel-glass: rgba(249, 249, 249, 0.66);
+  --rim: #ffffffc9;
+  --input: #ffffff68;
+  --control-ink: #242424;
+  background: #d7d7d7;
+}
+main.dark {
+  --bg: #222;
+  --ink: #fff;
+  --muted: #ccc;
+  --accent: #fff;
+  --tint: #363636;
+  --border: #fff4;
+  --soft: #fff2;
+  --glass: rgba(30, 30, 30, 0.76);
+  --panel-glass: rgba(25, 25, 25, 0.66);
+  --rim: #fff4;
+  --input: #1116;
+  --cta: #242424;
+  background: #191919;
+}
+main :is(h1, h2, h3, .brand, .trip b, .topLine b) {
+  font-family: "Montserrat Variable", "Inter Variable", sans-serif;
+}
+main .brand {
+  font-weight: 780;
+  letter-spacing: -0.05em;
+}
+main .brand img {
+  filter: none;
+}
+main .results article {
+  --accent: #303030;
+  --muted: #545454;
+}
+main .results article.active {
+  border-color: #5d5d5d;
+}
+main .planner-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+}
+main .planner-actions .primary {
+  width: 100%;
+  justify-content: center;
+  white-space: nowrap;
+  font-size: clamp(12px, 3.9vw, 15px);
+}
+main .planner-actions .example {
+  justify-self: center;
+  text-align: center;
+}
+main .planner-actions .primary svg {
+  position: absolute;
+  right: 15px;
+}
+@media (max-width: 360px) {
+  main .planner-actions .primary svg {
+    display: none;
+  }
+}

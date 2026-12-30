@@ -1,7 +1,15 @@
 import { useLocale } from "./locale";
 import { useEffect, useState, useRef } from "react";
 import { Play, Pause, ChevronLeft, ChevronRight, Wind, X } from "lucide-react";
-import { type Grid, layers, scales, stops, risks, palette } from "./model";
+import {
+  type Grid,
+  forecastHalfWidthMiles,
+  layers,
+  scales,
+  stops,
+  risks,
+  palette,
+} from "./model";
 
 export function Legend({ layer = 0 }: { layer?: number }) {
   const { t, title, number } = useLocale();
@@ -258,8 +266,9 @@ export default function Forecast(p: Props) {
         </div>
         <div className="forecast-key">
           <Legend layer={layer} />
-          <div className="resolution">
-            {t("Interpolated forecast")} · {ru ? "шаг" : "spacing"} ≈{" "}
+          <div className="resolution" title={t("Interpolated forecast")}>
+            {t("Weather corridor")} ±{forecastHalfWidthMiles}{" "}
+            {ru ? "миль" : "mi"} · {ru ? "шаг" : "spacing"} ≈{" "}
             {number(grid.resolution_miles, 1)} {ru ? "миль" : "mi"}
           </div>
         </div>

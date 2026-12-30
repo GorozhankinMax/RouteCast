@@ -1,4 +1,4 @@
-import { type Grid, scales, stops } from "./model";
+import { type Grid, scales, stops, forecastHalfWidthMiles } from "./model";
 
 type XY = [number, number];
 const rad = Math.PI / 180;
@@ -201,7 +201,11 @@ export function createField(grid: Grid, refresh: () => void) {
       Math.cos(latitude((north + south) / 2) * rad)) *
     scale;
   const reach = Math.max(3, radius * 2.55);
-  const feather = Math.max(3, Math.min(24, radius * 1.16));
+  // The forecast footprint stays 25 miles either side of a route. On longer
+  // trips the sample grid gets coarser, so tying the fade to sample spacing
+  // alone would dim the entire corridor into a glow around the road.
+  const halfWidth = (radius * forecastHalfWidthMiles) / grid.resolution_miles;
+  const feather = Math.max(1, Math.min(12, halfWidth * 0.4, radius * 0.8));
   const core: number[] = [];
   const indices: number[] = [],
     weights: number[] = [],

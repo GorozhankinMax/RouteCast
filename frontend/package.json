@@ -11,6 +11,7 @@
   "type": "module",
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.2",
+    "@fontsource-variable/montserrat": "^6.0.2",
     "@js-temporal/polyfill": "^0.5.1",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.96.0",
