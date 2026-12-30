@@ -1,6 +1,7 @@
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { MapProps } from "./Map";
+import { satelliteTiles, satelliteMaxZoom } from "./basemap";
 import { createField } from "./field";
 import { palette, type Point } from "./model";
 
@@ -20,7 +21,19 @@ export function mount2D(
     maxZoom: 19,
     keepBuffer: 1,
     updateWhenIdle: true,
-  }).addTo(map);
+  });
+  const imagery = L.tileLayer(satelliteTiles, {
+    maxNativeZoom: satelliteMaxZoom,
+    maxZoom: 19,
+    className: "satellite-tiles",
+  });
+  function updateBasemap(satellite: boolean) {
+    map.removeLayer(satellite ? tiles : imagery);
+    (satellite ? imagery : tiles).addTo(map);
+  }
+  imagery.once("tileerror", () =>
+    console.warn("[RouteCast map]", { kind: "tile", version: "2d satellite" }),
+  );
   tiles.once("tileerror", () =>
     console.warn("[RouteCast map]", { kind: "tile", version: "2d" }),
   );
@@ -58,7 +71,7 @@ export function mount2D(
     move(bounds, {
       paddingTopLeft: mobile ? [24, 80] : [425, 88],
       paddingBottomRight: [
-        mobile ? (a && y < 760 ? 71 : 27) : 90,
+        mobile ? (a ? 64 : 27) : 90,
         Math.min(
           y * 0.57,
           mobile ? (a ? Math.min(365, y * 0.44) : 475) : a ? 170 : 55,
@@ -78,6 +91,7 @@ export function mount2D(
     const old = previous;
     previous = props = p;
     if (!old || old.analysis !== p.analysis) fit();
+    if (!old || old.satellite !== p.satellite) updateBasemap(p.satellite);
     host.style.cursor = p.picking ? "crosshair" : "";
     const newGrid = old?.grid !== p.grid;
     if (newGrid) {
@@ -106,6 +120,7 @@ export function mount2D(
       old.id === p.id &&
       old.points === p.points &&
       old.dark === p.dark &&
+      old.satellite === p.satellite &&
       old.picking === p.picking
     )
       return;
@@ -120,7 +135,7 @@ export function mount2D(
         interactive,
         style: {
           weight: 4,
-          color: p.dark ? "#9ca8b6" : "#677586",
+          color: p.dark || p.satellite ? "#9ca8b6" : "#677586",
           className: "alternative",
         },
       })

@@ -1,7 +1,7 @@
 @import "tailwindcss";
 :root {
   font:
-    14px/1.45 "Geist Variable",
+    14px/1.45 "Inter Variable",
     system-ui,
     sans-serif;
   font-variant-numeric: tabular-nums;
@@ -529,7 +529,7 @@ footer a {
 }
 .maplibregl-popup-content {
   color: #15252b;
-  font: 600 12px "Geist Variable";
+  font: 600 12px "Inter Variable";
   border-radius: 7px;
   padding: 8px;
 }

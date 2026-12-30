@@ -1,8 +1,17 @@
 import { useLocale } from "./locale";
 import { createRoot } from "react-dom/client";
 import { useEffect, useRef, useState } from "react";
-import { Moon, Sun, PencilLine, ChevronUp, ChevronDown, X } from "lucide-react";
-import "@fontsource-variable/geist";
+import {
+  Moon,
+  Sun,
+  PencilLine,
+  ChevronUp,
+  ChevronDown,
+  PanelLeftClose,
+  PanelLeftOpen,
+  X,
+} from "lucide-react";
+import "@fontsource-variable/inter";
 import { lazy, Suspense } from "react";
 const TripMap = lazy(() => import("./Map"));
 import { empty, filled, Planner } from "./Planner";
@@ -41,6 +50,7 @@ function Root() {
 function App({ switchLanguage }: { switchLanguage: () => void }) {
   const { t, ru, message, number, miles, local } = useLocale();
   const [dark, setDark] = useState(localStorage.getItem("theme") === "dark");
+  const [satellite, setSatellite] = useState(false);
   const [draft, setDraft] = useState(empty);
   const [analysis, setAnalysis] = useState<Analysis>();
   const [grid, setGrid] = useState<Grid>();
@@ -251,6 +261,8 @@ function App({ switchLanguage }: { switchLanguage: () => void }) {
             flow,
             clock,
             dark,
+            satellite,
+            onSatellite: () => setSatellite(!satellite),
             points,
             picking,
             opacity: visible ? opacity : 0,
@@ -340,8 +352,13 @@ function App({ switchLanguage }: { switchLanguage: () => void }) {
             }}
           >
             <img src="/mark.svg" alt="" />
-            RouteCast
-            {open ? <ChevronDown /> : <ChevronUp />}
+            <span className="brand-name">RouteCast</span>
+            <span className="sheet-chevron">
+              {open ? <ChevronDown /> : <ChevronUp />}
+            </span>
+            <span className="rail-chevron">
+              {open ? <PanelLeftClose /> : <PanelLeftOpen />}
+            </span>
           </button>
           <button
             className="language"
@@ -440,25 +457,46 @@ function App({ switchLanguage }: { switchLanguage: () => void }) {
           close={() => setPoint(undefined)}
         />
       )}
-      <footer>
-        {!draft.demo && (
-          <>
-            <a href="https://www.tomtom.com/">© TomTom</a> ·{" "}
-            <a href="https://open-meteo.com/">{t("Weather by Open-Meteo")}</a>{" "}
-            ·{" "}
-          </>
+      <footer className="map-credit">
+        {satellite ? (
+          <a href="https://www.earthdata.nasa.gov/data/tools/gibs">NASA GIBS</a>
+        ) : (
+          <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>
         )}
-        <span
-          className="raster-credit"
-          title={t("WebGL unavailable. Using the 2D map.")}
-        >
-          2D ·{" "}
-        </span>
-        <span className="vector-credit">
-          <a href="https://openfreemap.org/">OpenFreeMap</a> ·{" "}
-          <a href="https://openmaptiles.org/">© OpenMapTiles</a> ·{" "}
-        </span>
-        <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>
+        <details>
+          <summary aria-label={t("Map sources")}>{t("Sources")}</summary>
+          <div className="surface source-list">
+            {!satellite && (
+              <>
+                <a className="vector-credit" href="https://openfreemap.org/">
+                  OpenFreeMap
+                </a>
+                <a className="vector-credit" href="https://openmaptiles.org/">
+                  © OpenMapTiles
+                </a>
+                <a href="https://www.openstreetmap.org/copyright">
+                  © OpenStreetMap
+                </a>
+              </>
+            )}
+            {satellite && (
+              <>
+                <a href="https://www.earthdata.nasa.gov/data/tools/gibs">
+                  NASA GIBS · Blue Marble
+                </a>
+                <span>{t("Regional satellite imagery")}</span>
+              </>
+            )}
+            {!draft.demo && (
+              <>
+                <a href="https://www.tomtom.com/">© TomTom</a>
+                <a href="https://open-meteo.com/">
+                  {t("Weather by Open-Meteo")}
+                </a>
+              </>
+            )}
+          </div>
+        </details>
       </footer>
     </main>
   );

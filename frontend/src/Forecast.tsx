@@ -235,9 +235,6 @@ export default function Forecast(p: Props) {
               }
             >
               <div className="track">
-                {Array.from({ length: 49 }, (_, i) => (
-                  <span key={i} />
-                ))}
                 <div />
                 <b />
               </div>
@@ -249,14 +246,6 @@ export default function Forecast(p: Props) {
                 value={hour}
                 onChange={(e) => seek(+e.target.value)}
               />
-              <div className="ticks row">
-                {[0, 12, 24, 36, 48].map((n) => (
-                  <span key={n}>
-                    {n}
-                    {t("h")}
-                  </span>
-                ))}
-              </div>
             </div>
             <button
               aria-label={t("Next hour")}

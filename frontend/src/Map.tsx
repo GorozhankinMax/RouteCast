@@ -2,7 +2,8 @@ import { useLocale } from "./locale";
 import { useEffect, useRef, useState } from "react";
 import maplibre, { type GeoJSONSource, type Map as GLMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { Plus, Minus, Scan, Layers, MapPin } from "lucide-react";
+import { Plus, Minus, Scan, Layers, MapPin, Satellite } from "lucide-react";
+import { satelliteTiles, satelliteMaxZoom } from "./basemap";
 import { createField } from "./field";
 import { palette, type Analysis, type Grid, type Point } from "./model";
 import type { Feature, FeatureCollection } from "geojson";
@@ -17,6 +18,8 @@ export type MapProps = {
   clock: React.RefObject<((hour: number) => void) | null>;
   opacity: number;
   dark: boolean;
+  satellite: boolean;
+  onSatellite: () => void;
   points: boolean;
   picking: string;
   onPick: (lat: number, lon: number) => void;
@@ -25,12 +28,30 @@ export type MapProps = {
   onControls: () => void;
   onUnavailable: (value: boolean) => void;
 };
-const style = (dark: boolean) =>
-  dark
-    ? import.meta.env.VITE_DARK_STYLE ||
-      "https://tiles.openfreemap.org/styles/dark"
-    : import.meta.env.VITE_LIGHT_STYLE ||
-      "https://tiles.openfreemap.org/styles/positron";
+const styleKey = (p: MapProps) =>
+  p.satellite ? "satellite" : p.dark ? "dark" : "light";
+const style = (
+  key: ReturnType<typeof styleKey>,
+): string | maplibre.StyleSpecification =>
+  key === "satellite"
+    ? {
+        version: 8,
+        glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+        sources: {
+          imagery: {
+            type: "raster",
+            tiles: [satelliteTiles],
+            maxzoom: satelliteMaxZoom,
+            tileSize: 256,
+          },
+        },
+        layers: [{ id: "imagery", type: "raster", source: "imagery" }],
+      }
+    : key === "dark"
+      ? import.meta.env.VITE_DARK_STYLE ||
+        "https://tiles.openfreemap.org/styles/dark"
+      : import.meta.env.VITE_LIGHT_STYLE ||
+        "https://tiles.openfreemap.org/styles/positron";
 const messages = {
   webgl:
     "WebGL is unavailable. Enable graphics acceleration or try another browser.",
@@ -66,7 +87,7 @@ function fit(map: GLMap, a?: Analysis, animate = true) {
   map.fitBounds(bounds, {
     padding: {
       left: mobile ? 24 : 425,
-      right: mobile ? (a && h < 760 ? 71 : 27) : 90,
+      right: mobile ? (a ? 64 : 27) : 90,
       top: mobile ? 80 : 88,
       bottom: Math.min(bottom, h * 0.57),
     },
@@ -191,7 +212,7 @@ export default function TripMap(props: MapProps) {
   const [ready, setReady] = useState(0);
   const [error, setError] = useState<Failure | null>(null);
   const [retry, setRetry] = useState(0);
-  const last = useRef(dark);
+  const last = useRef<ReturnType<typeof styleKey>>(styleKey(props));
   const waitingForStyle = useRef(true);
   const selected = useRef("");
   const fitted = useRef<Analysis | undefined>(undefined);
@@ -200,7 +221,7 @@ export default function TripMap(props: MapProps) {
     let m: GLMap;
     let disposed = false;
     waitingForStyle.current = true;
-    last.current = current.current.dark;
+    last.current = styleKey(current.current);
     let lost = false;
     let tileWarnings = 0;
     let version: ReturnType<typeof supportedContext> = null;
@@ -233,7 +254,7 @@ export default function TripMap(props: MapProps) {
       }
       m = new maplibre.Map({
         container: host,
-        style: style(current.current.dark),
+        style: style(last.current),
         center: [-98, 39],
         zoom: 3,
         attributionControl: false,
@@ -274,7 +295,8 @@ export default function TripMap(props: MapProps) {
       waitingForStyle.current = false;
       try {
         // A restored style already contains our sources and layers.
-        if (!m.getSource("stops")) setup(m, current.current.dark);
+        if (!m.getSource("stops"))
+          setup(m, current.current.dark || current.current.satellite);
         setReady((v) => v + 1);
         setError(null);
       } catch {
@@ -294,9 +316,12 @@ export default function TripMap(props: MapProps) {
       ref.current = m;
 
       // MapLibre restores its style asynchronously, unless it was still loading.
-      if (waitingForStyle.current || last.current !== current.current.dark) {
+      if (
+        waitingForStyle.current ||
+        last.current !== styleKey(current.current)
+      ) {
         waitingForStyle.current = true;
-        last.current = current.current.dark;
+        last.current = styleKey(current.current);
         m.setStyle(style(last.current), { diff: false });
       }
     });
@@ -366,12 +391,12 @@ export default function TripMap(props: MapProps) {
   }, [error, props.onUnavailable]);
 
   useEffect(() => {
-    if (last.current !== dark && ref.current) {
+    if (last.current !== styleKey(props) && ref.current) {
       waitingForStyle.current = true;
-      last.current = dark;
-      ref.current?.setStyle(style(dark), { diff: false });
+      last.current = styleKey(props);
+      ref.current?.setStyle(style(last.current), { diff: false });
     }
-  }, [dark]);
+  }, [dark, props.satellite]);
   useEffect(() => {
     const m = ref.current;
     if (!m) return;
@@ -563,6 +588,15 @@ export default function TripMap(props: MapProps) {
         </div>
       )}
       <div className="tools" hidden={!!error}>
+        <button
+          className="surface"
+          aria-label={t("Satellite imagery")}
+          title={t("Satellite imagery")}
+          aria-pressed={props.satellite}
+          onClick={props.onSatellite}
+        >
+          <Satellite />
+        </button>
         {grid && !picking && (
           <button
             aria-label={t("Map layers")}

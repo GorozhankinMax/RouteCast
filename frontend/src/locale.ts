@@ -45,6 +45,10 @@ const translations = {
   "Wind direction unavailable": "Направление ветра недоступно",
   "Interpolated forecast": "Прогноз с интерполяцией",
   "Route details": "Подробности маршрута",
+  "Satellite imagery": "Спутниковые снимки",
+  "Regional satellite imagery": "Спутниковая подложка для обзора региона",
+  "Map sources": "Источники карты",
+  Sources: "Источники",
   "Trip map": "Карта маршрутов",
   "WebGL is unavailable. Enable graphics acceleration or try another browser.":
     "WebGL недоступен. Включите аппаратное ускорение или откройте сайт в другом браузере.",
