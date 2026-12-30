@@ -1,16 +1,7 @@
 import { useLocale } from "./locale";
 import { createRoot } from "react-dom/client";
 import { useEffect, useRef, useState } from "react";
-import {
-  Moon,
-  Sun,
-  PencilLine,
-  ChevronUp,
-  ChevronDown,
-  PanelLeftClose,
-  PanelLeftOpen,
-  X,
-} from "lucide-react";
+import { PencilLine, ChevronLeft, ChevronRight, X } from "lucide-react";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/montserrat";
 import { satelliteCredit, satelliteSource } from "./basemap";
@@ -57,7 +48,6 @@ function App({ switchLanguage }: { switchLanguage: () => void }) {
   const [analysis, setAnalysis] = useState<Analysis>();
   const [grid, setGrid] = useState<Grid>();
   const clock = useRef<((hour: number) => void) | null>(null);
-  const [flow, setFlow] = useState(false);
   const [hour, setHour] = useState(0),
     [layer, setLayer] = useState(0),
     [opacity, setOpacity] = useState(63);
@@ -260,9 +250,12 @@ function App({ switchLanguage }: { switchLanguage: () => void }) {
             grid,
             layer,
             hour,
-            flow,
             clock,
             dark,
+            onTheme: () => {
+              localStorage.setItem("theme", dark ? "light" : "dark");
+              setDark(!dark);
+            },
             satellite,
             onSatellite: () => setSatellite(!satellite),
             points,
@@ -284,8 +277,6 @@ function App({ switchLanguage }: { switchLanguage: () => void }) {
           {...{
             hour,
             setHour,
-            flow,
-            setFlow,
             clock,
             layer,
             setLayer,
@@ -345,23 +336,10 @@ function App({ switchLanguage }: { switchLanguage: () => void }) {
             }
           }}
         >
-          <button
-            className="brand"
-            aria-label={t("Toggle trip panel")}
-            aria-expanded={open}
-            onClick={(e) => {
-              if (!swiped.current || !e.detail) setOpen(!open);
-            }}
-          >
+          <div className="brand">
             <img src="/truck.png" alt="" />
             <span className="brand-name">RouteCast</span>
-            <span className="sheet-chevron">
-              {open ? <ChevronDown /> : <ChevronUp />}
-            </span>
-            <span className="rail-chevron">
-              {open ? <PanelLeftClose /> : <PanelLeftOpen />}
-            </span>
-          </button>
+          </div>
           <button
             className="language"
             lang={ru ? "en" : "ru"}
@@ -372,13 +350,14 @@ function App({ switchLanguage }: { switchLanguage: () => void }) {
             {ru ? "EN" : "RU"}
           </button>
           <button
-            aria-label={t(dark ? "Light theme" : "Dark theme")}
-            onClick={() => {
-              localStorage.setItem("theme", dark ? "light" : "dark");
-              setDark(!dark);
+            className="panel-toggle"
+            aria-label={t("Toggle trip panel")}
+            aria-expanded={open}
+            onClick={(e) => {
+              if (!swiped.current || !e.detail) setOpen(!open);
             }}
           >
-            {dark ? <Sun /> : <Moon />}
+            {open ? <ChevronLeft /> : <ChevronRight />}
           </button>
         </header>
         <div className="workspace">

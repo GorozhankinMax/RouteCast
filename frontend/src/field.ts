@@ -420,6 +420,7 @@ export function createField(grid: Grid, refresh: () => void) {
     render(state.hour);
     if (
       state.flow &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches &&
       state.layer === 1 &&
       cells.some((c) => c.frames[state.hour][4] != null)
     )

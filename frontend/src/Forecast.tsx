@@ -1,6 +1,6 @@
 import { useLocale } from "./locale";
 import { useEffect, useState, useRef } from "react";
-import { Play, Pause, ChevronLeft, ChevronRight, Wind, X } from "lucide-react";
+import { Play, Pause, ChevronLeft, ChevronRight, X } from "lucide-react";
 import {
   type Grid,
   forecastHalfWidthMiles,
@@ -14,7 +14,7 @@ import {
 export function Legend({ layer = 0 }: { layer?: number }) {
   const { t, title, number } = useLocale();
   return (
-    <div className="legend">
+    <div className={layer === 0 ? "legend risk-legend" : "legend"}>
       {layer === 0 ? (
         risks.map((k) => (
           <span key={k}>
@@ -41,8 +41,6 @@ export function Legend({ layer = 0 }: { layer?: number }) {
   );
 }
 type Props = {
-  flow: boolean;
-  setFlow: (v: boolean) => void;
   clock: React.RefObject<((hour: number) => void) | null>;
   hour: number;
   setHour: (n: number) => void;
@@ -148,17 +146,6 @@ export default function Forecast(p: Props) {
               onChange={(e) => p.setOpacity(+e.target.value)}
             />
           </label>
-          {layer === 1 && (
-            <label>
-              {t("Wind flow")}
-              <input
-                type="checkbox"
-                disabled={!vectors}
-                checked={vectors && p.flow}
-                onChange={() => p.setFlow(!p.flow)}
-              />
-            </label>
-          )}
           {layer === 1 && !vectors && (
             <small>{t("Wind direction unavailable")}</small>
           )}
@@ -203,17 +190,6 @@ export default function Forecast(p: Props) {
               {t("h")}
             </strong>
             <span>{local(grid.timestamps[hour], p.zone)}</span>
-            {layer === 1 && vectors && (
-              <button
-                className="flow"
-                aria-label={t("Wind flow")}
-                title={t("Wind flow")}
-                aria-pressed={p.flow}
-                onClick={() => p.setFlow(!p.flow)}
-              >
-                <Wind />
-              </button>
-            )}
           </div>
           <div className="transport flex items-center">
             <button

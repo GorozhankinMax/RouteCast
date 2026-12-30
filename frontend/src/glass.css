@@ -1513,3 +1513,153 @@ main .planner-actions .primary svg {
     min-height: 40px;
   }
 }
+main {
+  --field-gray: rgba(91, 91, 91, 0.12);
+}
+main.dark {
+  --field-gray: rgba(230, 230, 230, 0.12);
+}
+.panel .command-bar .brand {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.panel .command-bar .panel-toggle {
+  color: var(--control-ink);
+}
+main .tools[data-map-unavailable="true"] > :not(.theme-control) {
+  display: none;
+}
+main .panel form .addresses {
+  grid-template-columns: minmax(0, 1fr) 40px;
+  grid-template-rows: auto auto;
+  gap: 10px 8px;
+  border: 0;
+}
+main .panel form .addresses:not(:has(.swap)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.addresses .location {
+  min-width: 0;
+  padding: 0;
+  border-radius: 12px;
+}
+.addresses .location::after,
+.addresses .location::before {
+  display: none;
+}
+.addresses .location .field,
+.panel .weight .field {
+  min-height: 48px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--field-gray);
+}
+.addresses .location .field:focus-within {
+  border-color: var(--accent);
+}
+.addresses .location .field > svg {
+  transform: none;
+}
+.addresses .location .field button {
+  min-width: 40px;
+}
+.addresses .swap {
+  grid-area: 1 / 2 / span 2;
+  align-self: center;
+  position: relative;
+  inset: auto;
+  min-width: 40px;
+  min-height: 42px;
+  box-shadow: none;
+  background: var(--field-gray);
+  border-radius: 12px;
+}
+.addresses .swap::after {
+  display: none;
+}
+.panel #weight {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.panel #weight::-webkit-inner-spin-button,
+.panel #weight::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.timeline .risk-legend {
+  flex-wrap: nowrap;
+  justify-content: safe center;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+@media (min-width: 801px) {
+  main {
+    --sidebar-width: 368px;
+  }
+  main:has(.panel.closed) {
+    --sidebar-width: 56px;
+  }
+  main .panel.surface {
+    width: var(--sidebar-width);
+  }
+  main .panel .workspace,
+  main .panel .scroll {
+    flex: 1;
+  }
+  main
+    .panel
+    .scroll:has(form):not(:has(.results)):not(:has([role="alert"]))
+    form {
+    min-height: 100%;
+    align-content: space-between;
+  }
+  main .panel .scroll {
+    padding-block: 25px 20px;
+  }
+  main .panel .results {
+    row-gap: 6px;
+  }
+  main .panel.closed .command-bar > .panel-toggle {
+    display: flex;
+  }
+  main .panel.closed .command-bar > .brand {
+    display: none;
+  }
+  .timeline {
+    width: min(580px, calc(100% - var(--sidebar-width) - 48px));
+  }
+  main .map-credit,
+  main:has(.panel.closed) .map-credit {
+    left: calc(var(--sidebar-width) + 10px);
+  }
+  .source-list {
+    left: 0;
+  }
+}
+@media (max-width: 800px) {
+  main .timeline {
+    width: min(550px, calc(100% - 16px));
+  }
+  .timeline .risk-legend {
+    font-size: clamp(8px, 2.4vw, 10px);
+    gap: 0 6px;
+  }
+  .timeline .risk-legend i {
+    width: 5px;
+    height: 5px;
+    margin-right: 2px;
+  }
+  .panel-toggle svg {
+    rotate: -90deg;
+  }
+  main .panel.closed .panel-toggle svg {
+    rotate: -90deg;
+  }
+}
+
+@media (max-width: 380px) {
+  .panel #weight::placeholder {
+    opacity: 0;
+  }
+}

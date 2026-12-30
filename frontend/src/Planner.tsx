@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import {
   ArrowDownUp,
   CalendarClock,
-  CircleDot,
   MapPin,
   LocateFixed,
   ArrowRight,
@@ -91,9 +90,11 @@ function Location({
   }
   return (
     <div className="location relative">
-      <label htmlFor={name}>{t(label)}</label>
+      <label className="sr-only" htmlFor={name}>
+        {t(label)}
+      </label>
       <div className="field">
-        {name === "origin" ? <CircleDot /> : <MapPin />}
+        <MapPin aria-hidden="true" />
         <input
           role="combobox"
           aria-controls={name + "-choices"}
@@ -101,9 +102,7 @@ function Location({
           aria-activedescendant={list.length ? name + index : undefined}
           id={name}
           value={value.text}
-          placeholder={t(
-            name === "origin" ? "Enter starting address" : "Enter destination",
-          )}
+          placeholder={t(label)}
           autoComplete="off"
           disabled={locked}
           onChange={(e) => {

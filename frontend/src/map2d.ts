@@ -110,11 +110,10 @@ export function mount2D(
       (newGrid ||
         old?.layer !== p.layer ||
         old.hour !== p.hour ||
-        old.flow !== p.flow ||
         old.opacity !== p.opacity)
     ) {
       field.canvas.style.opacity = String(p.opacity / 100);
-      field.update(p);
+      field.update({ ...p, flow: p.layer === 1 });
     }
     if (
       old &&

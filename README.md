@@ -35,7 +35,7 @@ Choose **RU** or **EN** beside the theme button. English is the default. Changin
 1. Select both US addresses from the suggestions or use the locator buttons to pick map positions. Scheduled departures use the origin's local time. Re-enter ambiguous or nonexistent daylight-saving times. Depart now reads the clock at submission.
 2. Enter cargo pounds and choose 10, 25 or 50 miles. Select **Analyze routes**. Edits mark existing results outdated until the next successful analysis.
 3. Compare travel time, local ETA, modeled delay, risk miles and coverage. Select a line or card. Click a colored point or open the keyboard-accessible checkpoint list. On phones, tap the brand or swipe the panel header to reveal the map.
-4. Scrub or play the 49 hourly frames. Choose Risk, Wind, Rain or Snow. The layer button controls visibility, checkpoint dots and opacity. On Wind, toggle **Wind flow** when direction data is available. The example has no wind direction. The field interpolates the displayed sample spacing and hourly values without increasing forecast resolution. Timeline changes leave trip ETAs, applied weight and ranking intact. Reanalyze to change departure.
+4. Scrub or play the 49 hourly frames. Choose Risk, Wind, Rain or Snow. The layer button controls visibility, checkpoint dots and opacity. The Wind layer shows animated flow when direction data is available and reduced motion is off. The example has no wind direction. The field interpolates the displayed sample spacing and hourly values without increasing forecast resolution. Timeline changes leave trip ETAs, applied weight and ranking intact. Reanalyze to change departure.
 
 ## Decision rules
 

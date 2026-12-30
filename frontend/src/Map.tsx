@@ -2,7 +2,16 @@ import { useLocale } from "./locale";
 import { useEffect, useRef, useState } from "react";
 import maplibre, { type GeoJSONSource, type Map as GLMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { Plus, Minus, Scan, Layers, MapPin, Satellite } from "lucide-react";
+import {
+  Plus,
+  Minus,
+  Scan,
+  Layers,
+  MapPin,
+  Satellite,
+  Moon,
+  Sun,
+} from "lucide-react";
 import { satelliteTiles, satelliteMaxZoom } from "./basemap";
 import { createField } from "./field";
 import { palette, type Analysis, type Grid, type Point } from "./model";
@@ -14,10 +23,10 @@ export type MapProps = {
   grid?: Grid;
   layer: number;
   hour: number;
-  flow: boolean;
   clock: React.RefObject<((hour: number) => void) | null>;
   opacity: number;
   dark: boolean;
+  onTheme: () => void;
   satellite: boolean;
   onSatellite: () => void;
   points: boolean;
@@ -561,8 +570,8 @@ export default function TripMap(props: MapProps) {
     if (!m?.getLayer("grid")) return;
     if (m.getPaintProperty("grid", "raster-opacity") !== opacity / 100)
       m.setPaintProperty("grid", "raster-opacity", opacity / 100);
-    field.current?.update({ layer, hour, opacity, flow: props.flow });
-  }, [ready, error, grid, layer, hour, opacity, props.flow]);
+    field.current?.update({ layer, hour, opacity, flow: layer === 1 });
+  }, [ready, error, grid, layer, hour, opacity]);
   useEffect(() => {
     const m = ref.current;
     if (!m?.getLayer("road")) return;
@@ -594,7 +603,14 @@ export default function TripMap(props: MapProps) {
           </button>
         </div>
       )}
-      <div className="tools" hidden={!!error}>
+      <div className="tools" data-map-unavailable={!!error}>
+        <button
+          className="surface theme-control"
+          aria-label={t(props.dark ? "Light theme" : "Dark theme")}
+          onClick={props.onTheme}
+        >
+          {props.dark ? <Sun /> : <Moon />}
+        </button>
         <button
           className="surface"
           aria-label={t("Satellite imagery")}
